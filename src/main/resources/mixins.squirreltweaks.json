@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "minVersion": "0.8.7",
+  "package": "anightdazingzoroark.squirreltweaks.mixin",
+  "plugin": "anightdazingzoroark.squirreltweaks.SquirrelTweaksMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "refmap": "mixins.squirreltweaks.refmap.json",
+  "mixins": [
+    "nopeacefulmode.MixinNPMCommandDifficulty"
+  ],
+  "client": [
+    "nopeacefulmode.MixinNPMGuiOptions"
+  ],
+  "server": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

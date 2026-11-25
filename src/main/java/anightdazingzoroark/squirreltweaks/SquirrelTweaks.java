@@ -1,20 +1,34 @@
 /*
  * Copyright (c) 2026 CleanroomMC contributors
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ * Copyright (c) 2026 CleanroomMC contributors
  * SPDX-License-Identifier: LGPL-3.0-only
  */
 
-package com.example.modid;
+package anightdazingzoroark.squirreltweaks;
+
+import anightdazingzoroark.squirreltweaks.server.ServerProxy;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.SidedProxy;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 
 @Mod(modid = "@{MOD_ID}", name = "@{MOD_NAME}", version = "@{MOD_VERSION}")
-public class ExampleMod {
-
+public class SquirrelTweaks {
     public static final Logger LOGGER = LogManager.getLogger("@{MOD_NAME}");
+
+    @SidedProxy(
+        clientSide = "anightdazingzoroark.squirreltweaks.client.ClientProxy",
+        serverSide = "anightdazingzoroark.squirreltweaks.server.ServerProxy",
+        modId = "@{MOD_ID}"
+    )
+    public static ServerProxy PROXY;
 
     /**
      * <a href="https://cleanroommc.com/wiki/forge-mod-development/event#overview">
@@ -23,7 +37,7 @@ public class ExampleMod {
      */
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
+        PROXY.preInit(event);
         LOGGER.info("Hello From {}!", "@{MOD_NAME}");
     }
-
 }

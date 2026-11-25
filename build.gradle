@@ -1,16 +1,44 @@
 plugins {
     id 'java'
     id 'com.cleanroommc.cleanroomgradle'
-    id 'com.cleanroommc.conventions' version '1.4.0'
+    id 'com.cleanroommc.conventions' version '1.4.0' apply false
+    id 'idea'
 }
 
+apply plugin: 'com.cleanroommc.conventions.style'
+apply plugin: 'com.cleanroommc.conventions.license'
+apply plugin: 'com.cleanroommc.conventions.annotations'
+apply plugin: 'com.cleanroommc.conventions.testing'
+apply plugin: 'com.cleanroommc.conventions.publishing'
+apply plugin: 'com.cleanroommc.tokenenvoy'
+apply plugin: 'me.modmuss50.mod-publish-plugin'
+
+version = mod_version
 group = root_package
 
 base {
     archivesName = mod_id
 }
 
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(providers.gradleProperty('conventions.javaMajor').get())
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(Javadoc).configureEach {
+    options.encoding = 'UTF-8'
+    options.addStringOption('Xdoclint:all,-missing', '-quiet')
+}
+
+tasks.withType(Test).configureEach {
+    defaultCharacterEncoding = 'UTF-8'
+}
+
 def accessTransformerNames = access_transformers.tokenize()
+def mixinConfig = "mixins.${mod_id}.json"
 def dependOnHei = depend_on_hei.toBoolean()
 def heiDependency = { dependOnHei ? it.requires('had-enough-items') : it.optional('had-enough-items') }
 
@@ -18,20 +46,32 @@ conventions {
     if (mod_authors) {
         author = mod_authors
     }
-    mods {
-        if (curseforge_project_id) {
-            curseforge {
-                projectId = curseforge_project_id
-                heiDependency(it)
-            }
-        }
-        if (modrinth_project_id) {
-            modrinth {
-                projectId = modrinth_project_id
-                heiDependency(it)
-            }
+}
+
+publishMods {
+    modLoaders.add('forge')
+    type = mod_version.contains('-alpha') ? ALPHA : mod_version.contains('-') ? BETA : STABLE
+    maxRetries = 5
+    if (curseforge_project_id) {
+        curseforge {
+            projectId = curseforge_project_id
+            accessToken = providers.environmentVariable('CURSEFORGE_TOKEN')
+            minecraftVersions.add('1.12.2')
+            heiDependency(it)
         }
     }
+    if (modrinth_project_id) {
+        modrinth {
+            projectId = modrinth_project_id
+            accessToken = providers.environmentVariable('MODRINTH_TOKEN')
+            minecraftVersions.add('1.12.2')
+            heiDependency(it)
+        }
+    }
+}
+
+afterEvaluate {
+    publishMods.file = tasks.named('reobfJar').flatMap { it.output }
 }
 
 repositories {
@@ -65,7 +105,8 @@ dependencies {
     }
     if (dependOnHei) {
         implementation 'mezz:jei:4.36.1:dev'
-    } else {
+    }
+    else {
         runtimeOnly 'mezz:jei:4.36.1:dev'
     }
 }
@@ -76,11 +117,13 @@ cleanroom {
             configure {
                 username = minecraft_username
                 jvmArgs extra_jvm_args.tokenize()
+                systemProperty 'crl.dev.mixin', mixinConfig
             }
         }
         server {
             configure {
                 jvmArgs extra_jvm_args.tokenize()
+                systemProperty 'crl.dev.mixin', mixinConfig
             }
         }
     }
@@ -94,6 +137,14 @@ tokenEnvoy {
 
 jar {
     manifest {
+        attributes 'Implementation-Title': project.name,
+            'Implementation-Version': project.version,
+            'Implementation-Vendor': 'CleanroomMC',
+            'Implementation-Vendor-Id': project.group,
+            'Specification-Title': project.name,
+            'Specification-Version': project.version,
+            'Specification-Vendor': 'CleanroomMC',
+            'MixinConfigs': mixinConfig
         if (accessTransformerNames) {
             attributes 'FMLAT': accessTransformerNames.join(' ')
         }
@@ -104,6 +155,11 @@ jar {
             }
         }
     }
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
 }
 
 tasks.withType(Checkstyle).configureEach {
