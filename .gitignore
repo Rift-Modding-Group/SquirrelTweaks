@@ -123,4 +123,7 @@ $RECYCLE.BIN/
 *.rej
 # <<< cleanroom-conventions
 
+# AI files
+AGENTS.md
+
 runs

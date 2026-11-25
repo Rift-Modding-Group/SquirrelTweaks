@@ -9,7 +9,7 @@ public class ServerEvents {
     //prevent people from removing this mod, setting peaceful mode, and adding back in
     @SubscribeEvent
     public void setDifficultyOnLoad(WorldEvent.Load event) {
-        if (!SquirrelTweaksConfig.noPeacefulMode) return;
+        if (!SquirrelTweaksConfig.modules.noPeacefulMode) return;
         if (!event.getWorld().isRemote) {
             if (event.getWorld().getDifficulty() == EnumDifficulty.PEACEFUL) {
                 event.getWorld().getWorldInfo().setDifficulty(EnumDifficulty.EASY);

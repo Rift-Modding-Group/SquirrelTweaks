@@ -1,0 +1,69 @@
+import java.nio.charset.StandardCharsets
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+
+@CacheableTransform
+abstract class StripBundledMixin implements TransformAction<TransformParameters.None> {
+    @InputArtifact
+    @PathSensitive(PathSensitivity.NONE)
+    abstract Provider<FileSystemLocation> getInputArtifact()
+
+    @Override
+    void transform(TransformOutputs outputs) {
+        File input = inputArtifact.get().asFile
+        new ZipFile(input).withCloseable { jar ->
+            if (jar.getEntry('org/spongepowered/asm/launch/MixinBootstrap.class') == null) {
+                outputs.file(input)
+                return
+            }
+
+            File output = outputs.file(input.name.replaceFirst(/\.jar$/, '-cleanroom.jar'))
+            new ZipOutputStream(new FileOutputStream(output)).withCloseable { target ->
+                jar.entries().each { entry ->
+                    String name = entry.name
+                    if (name.startsWith('org/spongepowered/') ||
+                        name.startsWith('META-INF/services/org.spongepowered.') ||
+                        name ==~ /META-INF\/[^\/]+\.(SF|RSA|DSA|EC)/) {
+                        return
+                    }
+
+                    ZipEntry copy = new ZipEntry(name)
+                    copy.time = 0L
+                    target.putNextEntry(copy)
+                    if (!entry.directory) {
+                        jar.getInputStream(entry).withCloseable { source ->
+                            if (name.startsWith('META-INF/services/')) {
+                                // Service files can also contain providers belonging to the mod itself.
+                                String services = source.getText('UTF-8').readLines()
+                                    .findAll { !it.trim().startsWith('org.spongepowered.') }.join('\n')
+                                target.write(services.getBytes(StandardCharsets.UTF_8))
+                            } else {
+                                source.transferTo(target)
+                            }
+                        }
+                    }
+                    target.closeEntry()
+                }
+            }
+        }
+    }
+}
+
+def strippedMixin = Attribute.of('squirreltweaks.strippedMixin', Boolean)
+
+configurations {
+    modImplementation {
+        canBeConsumed = false
+        attributes.attribute(strippedMixin, true)
+    }
+}
+
+dependencies {
+    artifactTypes.getByName('jar').attributes.attribute(strippedMixin, false)
+    registerTransform(StripBundledMixin) {
+        from.attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, 'jar').attribute(strippedMixin, false)
+        to.attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, 'jar').attribute(strippedMixin, true)
+    }
+    implementation deobf(files(configurations.modImplementation))
+}

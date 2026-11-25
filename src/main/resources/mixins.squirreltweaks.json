@@ -6,7 +6,8 @@
   "compatibilityLevel": "JAVA_25",
   "refmap": "mixins.squirreltweaks.refmap.json",
   "mixins": [
-    "nopeacefulmode.MixinNPMCommandDifficulty"
+    "nopeacefulmode.MixinNPMCommandDifficulty",
+    "spartantwohandedexception.MixinWeaponPropertyTwoHanded"
   ],
   "client": [
     "nopeacefulmode.MixinNPMGuiOptions"
