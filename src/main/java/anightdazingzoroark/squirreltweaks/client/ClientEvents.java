@@ -1,3 +1,37 @@
 package anightdazingzoroark.squirreltweaks.client;
 
-public class ClientEvents {}
+import java.util.HashMap;
+import java.util.Map;
+
+import anightdazingzoroark.squirreltweaks.SquirrelTweaksConfig;
+import anightdazingzoroark.squirreltweaks.server.blocks.FluidDrainBlock;
+import anightdazingzoroark.squirreltweaks.server.blocks.SquirrelTweaksBlocks;
+import anightdazingzoroark.squirreltweaks.server.items.SquirrelTweaksItems;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.renderer.block.model.ModelResourceLocation;
+import net.minecraftforge.client.event.ModelRegistryEvent;
+import net.minecraftforge.client.model.ModelLoader;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import org.jetbrains.annotations.NotNull;
+
+@SideOnly(Side.CLIENT)
+public class ClientEvents {
+    @SubscribeEvent
+    public void onModelRegistry(@NotNull ModelRegistryEvent event) {
+        if (!SquirrelTweaksConfig.modules.fluidDrain) return;
+
+        ModelLoader.setCustomStateMapper(SquirrelTweaksBlocks.FLUID_DRAIN, block -> {
+            Map<IBlockState, ModelResourceLocation> models = new HashMap<>();
+            for (IBlockState state : block.getBlockState().getValidStates()) {
+                String model = state.getValue(FluidDrainBlock.POWERED) ? "fluid_drain_on" : "fluid_drain_off";
+                models.put(state, new ModelResourceLocation("squirreltweaks:" + model,
+                    "facing=" + state.getValue(FluidDrainBlock.FACING).getName()));
+            }
+            return models;
+        });
+        ModelLoader.setCustomModelResourceLocation(SquirrelTweaksItems.getBlockItem(SquirrelTweaksBlocks.FLUID_DRAIN),
+            0, new ModelResourceLocation("squirreltweaks:fluid_drain", "inventory"));
+    }
+}

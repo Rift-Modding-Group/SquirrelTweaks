@@ -1,0 +1,10 @@
+{
+    "variants": {
+        "facing=north": { "model": "squirreltweaks:fluid_drain_on", "x": 90 },
+        "facing=south": { "model": "squirreltweaks:fluid_drain_on", "x": 90, "y": 180 },
+        "facing=west":  { "model": "squirreltweaks:fluid_drain_on", "x": 90, "y": 270 },
+        "facing=east":  { "model": "squirreltweaks:fluid_drain_on", "x": 90, "y": 90 },
+        "facing=up":  { "model": "squirreltweaks:fluid_drain_on", "x": 0 },
+        "facing=down":  { "model": "squirreltweaks:fluid_drain_on", "x": 180 }
+    }
+}

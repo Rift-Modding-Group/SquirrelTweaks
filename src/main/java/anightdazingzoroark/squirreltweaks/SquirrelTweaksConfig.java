@@ -1,14 +1,19 @@
 package anightdazingzoroark.squirreltweaks;
 
+import anightdazingzoroark.squirreltweaks.server.blocks.FluidDrainBlock.DrainBehavior;
 import net.minecraftforge.common.config.Config;
 
 @Config(modid = "@{MOD_ID}")
 public class SquirrelTweaksConfig {
     @Config.Name("Modules")
+    @Config.Comment("Enable or disable each different module here")
     public static final Modules modules = new Modules();
 
     @Config.Name("Spartan Weaponry Two Handed Exception Module")
     public static final SpartanTwoHandedException spartanTwoHandedException = new SpartanTwoHandedException();
+
+    @Config.Name("Fluid Drain Module")
+    public static final FluidDrain fluidDrain = new FluidDrain();
 
     public static class Modules {
         @Config.Name("No Peaceful Mode")
@@ -29,6 +34,16 @@ public class SquirrelTweaksConfig {
         })
         @Config.RequiresMcRestart
         public boolean spartanTwoHandedException = true;
+
+        @Config.Name("Fluid Drain")
+        @Config.Comment({
+            "Enables the Fluid Drain Module.",
+            "Adds a configurable Fluid Drain that drains fluids in front",
+            "and toggleable with a redstone signal.",
+            "Requires a Minecraft restart."
+        })
+        @Config.RequiresMcRestart
+        public boolean fluidDrain = true;
     }
 
     public static class SpartanTwoHandedException {
@@ -44,5 +59,38 @@ public class SquirrelTweaksConfig {
             "minecraft:torch",
             "thaumcraft:caster_basic"
         };
+    }
+
+    public static class FluidDrain {
+        @Config.Name("Drainable Fluid Whitelist")
+        @Config.Comment({
+            "A whitelist containing fluids that will be drained by a fluid drain.",
+            "Requires a Minecraft restart."
+        })
+        @Config.RequiresMcRestart
+        public String[] drainableFluidWhitelist = {
+            "water"
+        };
+
+        @Config.Name("Fluid Drain Behavior")
+        @Config.Comment({
+            "Set the behavior of Fluid Drains. Supported values:",
+            "ALWAYS: drains continuously unless powered by redstone.",
+            "ALWAYS_INVERTED: drains continuously while powered by redstone.",
+            "NEED_SIGNAL: drains once for each redstone pulse.",
+            "NEED_SIGNAL_RESET: drains once successfully, then requires a redstone pulse to reset; waits while powered.",
+            "Requires a Minecraft restart."
+        })
+        @Config.RequiresMcRestart
+        public DrainBehavior drainBehavior = DrainBehavior.ALWAYS;
+
+        @Config.Name("Fluid Drain Range")
+        @Config.Comment({
+            "Set the range of the Fluid Drain. First param sets both horizontal dimensions,",
+            "second is vertical. The volume extends forward from the block in front of the drain.",
+            "Note that even horizontal values will be rounded up to the nearest odd value."
+        })
+        @Config.RequiresMcRestart
+        public int[] drainRange = {5, 5};
     }
 }

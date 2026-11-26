@@ -1,0 +1,37 @@
+package anightdazingzoroark.squirreltweaks.server.blocks;
+
+import anightdazingzoroark.squirreltweaks.SquirrelTweaksConfig;
+import anightdazingzoroark.squirreltweaks.server.items.SquirrelTweaksItems;
+import net.minecraft.block.Block;
+import net.minecraftforge.event.RegistryEvent;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class SquirrelTweaksBlocks {
+    private static final List<Block> BLOCKS = new ArrayList<>();
+
+    public static Block FLUID_DRAIN;
+
+    public static void registerBlocks() {
+        if (SquirrelTweaksConfig.modules.fluidDrain) {
+            FLUID_DRAIN = registerBlock(new FluidDrainBlock(), "fluid_drain", true, true);
+        }
+    }
+
+    private static <T extends Block> T registerBlock(T block, String registryName, boolean hasItem, boolean canBeInCreative) {
+        //todo: reenable once i get an idea for a new icon
+        //if (canBeInCreative) block.setCreativeTab(SquirrelWitchery.creativeItemsTab);
+        block.setRegistryName(registryName);
+        block.setTranslationKey("@{MOD_ID}."+registryName);
+        BLOCKS.add(block);
+        if (hasItem) SquirrelTweaksItems.registerBlockItem(block, registryName, canBeInCreative);
+        return block;
+    }
+
+    @SubscribeEvent
+    public void onBlockRegistry(RegistryEvent.Register<Block> event) {
+        event.getRegistry().registerAll(BLOCKS.toArray(new Block[0]));
+    }
+}
