@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "conditions": [
+    {
+      "type": "minecraft:item_exists",
+      "item": "squirreltweaks:cushion_seat"
+    }
+  ],
+  "group": "squirreltweaks:cushion_seat",
+  "pattern": [
+    "WW",
+    "SS"
+  ],
+  "key": {
+    "W": {
+      "item": "minecraft:wool",
+      "data": 4
+    },
+    "S": {
+      "type": "forge:ore_dict",
+      "ore": "slabWood"
+    }
+  },
+  "result": {
+    "item": "squirreltweaks:cushion_seat",
+    "data": 4
+  }
+}

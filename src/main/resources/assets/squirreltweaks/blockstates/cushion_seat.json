@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "color=white": {
+      "model": "squirreltweaks:cushion_seat_white"
+    },
+    "color=orange": {
+      "model": "squirreltweaks:cushion_seat_orange"
+    },
+    "color=magenta": {
+      "model": "squirreltweaks:cushion_seat_magenta"
+    },
+    "color=light_blue": {
+      "model": "squirreltweaks:cushion_seat_light_blue"
+    },
+    "color=yellow": {
+      "model": "squirreltweaks:cushion_seat_yellow"
+    },
+    "color=lime": {
+      "model": "squirreltweaks:cushion_seat_lime"
+    },
+    "color=pink": {
+      "model": "squirreltweaks:cushion_seat_pink"
+    },
+    "color=gray": {
+      "model": "squirreltweaks:cushion_seat_gray"
+    },
+    "color=silver": {
+      "model": "squirreltweaks:cushion_seat_silver"
+    },
+    "color=cyan": {
+      "model": "squirreltweaks:cushion_seat_cyan"
+    },
+    "color=purple": {
+      "model": "squirreltweaks:cushion_seat_purple"
+    },
+    "color=blue": {
+      "model": "squirreltweaks:cushion_seat_blue"
+    },
+    "color=brown": {
+      "model": "squirreltweaks:cushion_seat_brown"
+    },
+    "color=green": {
+      "model": "squirreltweaks:cushion_seat_green"
+    },
+    "color=red": {
+      "model": "squirreltweaks:cushion_seat_red"
+    },
+    "color=black": {
+      "model": "squirreltweaks:cushion_seat_black"
+    }
+  }
+}

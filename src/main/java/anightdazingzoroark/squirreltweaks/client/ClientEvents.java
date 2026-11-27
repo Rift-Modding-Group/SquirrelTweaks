@@ -16,6 +16,7 @@ import net.minecraft.client.gui.inventory.GuiContainerCreative;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.item.EnumDyeColor;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.event.GuiContainerEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
@@ -114,6 +115,15 @@ public class ClientEvents {
                 ModelLoader.setCustomModelResourceLocation(
                     SquirrelTweaksItems.getBlockItem(SquirrelTweaksBlocks.STONE_SEALED_BUTTON),
                     0, new ModelResourceLocation("squirreltweaks:stone_sealed_button", "inventory")
+                );
+            }
+        }
+
+        if (SquirrelTweaksConfig.modules.cushionSeat) {
+            for (EnumDyeColor color : EnumDyeColor.values()) {
+                ModelLoader.setCustomModelResourceLocation(
+                    SquirrelTweaksItems.getBlockItem(SquirrelTweaksBlocks.CUSHION_SEAT), color.getMetadata(),
+                    new ModelResourceLocation("@{MOD_ID}:cushion_seat", "color=" + color.getName())
                 );
             }
         }

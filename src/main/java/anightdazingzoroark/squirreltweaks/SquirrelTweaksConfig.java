@@ -56,6 +56,15 @@ public class SquirrelTweaksConfig {
         })
         @Config.RequiresMcRestart
         public boolean sealedButton = true;
+
+        @Config.Name("Cushion Seat")
+        @Config.Comment({
+            "Enables the Cushion Seat Module.",
+            "Adds sittable cushion seats.",
+            "Requires a Minecraft restart."
+        })
+        @Config.RequiresMcRestart
+        public boolean cushionSeat = true;
     }
 
     public static class SpartanTwoHandedException {

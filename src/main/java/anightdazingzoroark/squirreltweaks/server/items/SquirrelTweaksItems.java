@@ -2,8 +2,10 @@ package anightdazingzoroark.squirreltweaks.server.items;
 
 import anightdazingzoroark.squirreltweaks.SquirrelTweaks;
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockColored;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
+import net.minecraft.item.ItemCloth;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.registries.IForgeRegistry;
@@ -30,7 +32,7 @@ public class SquirrelTweaksItems {
     }
 
     public static void registerBlockItem(Block block, String registryName, boolean canBeInCreative) {
-        ItemBlock blockItem = new ItemBlock(block);
+        ItemBlock blockItem = block instanceof BlockColored ? new ItemCloth(block) : new ItemBlock(block);
         registerItem(blockItem, registryName, canBeInCreative);
         BLOCK_ITEMS.put(block, blockItem);
     }
