@@ -1,6 +1,5 @@
 package anightdazingzoroark.squirreltweaks.server.entities;
 
-import anightdazingzoroark.squirreltweaks.server.blocks.CushionSeatBlock;
 import net.minecraft.entity.Entity;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
@@ -8,12 +7,24 @@ import net.minecraft.world.World;
 import org.jetbrains.annotations.NotNull;
 
 public class CushionSeatEntity extends Entity {
+    private double blockPosX;
+    private double blockPosY;
+    private double blockPosZ;
+
     public CushionSeatEntity(@NotNull World world) {
         super(world);
-        this.setSize(0.01F, 0.01F);
+        this.setSize(0.01f, 0.01f);
         this.setNoGravity(true);
         this.setEntityInvulnerable(true);
         this.noClip = true;
+    }
+
+    public CushionSeatEntity(@NotNull World world, double blockPosX, double blockPosY, double blockPosZ) {
+        this(world);
+        this.blockPosX = blockPosX;
+        this.blockPosY = blockPosY;
+        this.blockPosZ = blockPosZ;
+        this.setPosition(blockPosX, blockPosY, blockPosZ);
     }
 
     @Override
@@ -32,13 +43,14 @@ public class CushionSeatEntity extends Entity {
 
     @Override
     public double getMountedYOffset() {
-        return 0D;
+        return 0.25D;
     }
 
     @Override
-    public void onUpdate() {
-        if (!this.world.isRemote && (!this.isBeingRidden() || !(this.world.getBlockState(new BlockPos(this)).getBlock() instanceof CushionSeatBlock))) {
-            this.removePassengers();
+    public void onEntityUpdate() {
+        if (this.world.isRemote) return;
+
+        if (!this.isBeingRidden() || this.world.isAirBlock(new BlockPos(this.blockPosX, this.blockPosY, this.blockPosZ))) {
             this.setDead();
         }
     }

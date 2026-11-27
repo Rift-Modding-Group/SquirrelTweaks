@@ -1,6 +1,5 @@
 package anightdazingzoroark.squirreltweaks;
 
-import anightdazingzoroark.squirreltweaks.server.blocks.FluidDrainBlock.DrainBehavior;
 import net.minecraftforge.common.config.Config;
 
 @Config(modid = "@{MOD_ID}")
@@ -103,7 +102,7 @@ public class SquirrelTweaksConfig {
             "Requires a Minecraft restart."
         })
         @Config.RequiresMcRestart
-        public DrainBehavior drainBehavior = DrainBehavior.ALWAYS;
+        public String drainBehavior = "ALWAYS";
 
         @Config.Name("Fluid Drain Range")
         @Config.Comment({

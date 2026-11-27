@@ -74,10 +74,10 @@ public class FluidDrainBlock extends BlockDirectional {
         };
 
         //get redstone
-        int redstonePower = worldIn.getRedstonePowerFromNeighbors(pos);
+        boolean hasSignal = worldIn.getRedstonePowerFromNeighbors(pos) > 0;
 
         //now drain
-        fluidDrainConfig.drainBehavior.drainBehaviorInterface.run(redstonePower > 0, worldIn, pos, state, range);
+        DrainBehavior.valueOf(fluidDrainConfig.drainBehavior).drainBehaviorInterface.run(hasSignal, worldIn, pos, state, range);
         super.neighborChanged(state, worldIn, pos, blockIn, fromPos);
     }
 

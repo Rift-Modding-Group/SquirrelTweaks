@@ -114,6 +114,9 @@ dependencies {
 
     //spartan weaponry for some compat
     modImplementation 'curse.maven:spartan-weaponry-278141:6839689'
+
+    //rifted valk api for compat
+    compileOnly files("libs/valkyrienskies-2.3.0-api.jar")
 }
 
 cleanroom {

@@ -62,8 +62,7 @@ public class CushionSeatBlock extends BlockColored {
             pos.getX() + 0.5D - player.posX, pos.getY() + 0.5D - player.posY, pos.getZ() + 0.5D - player.posZ
         )).isEmpty()) return false;
 
-        CushionSeatEntity seat = new CushionSeatEntity(world);
-        seat.setPosition(pos.getX() + 0.5D, pos.getY() + 0.25D, pos.getZ() + 0.5D);
+        CushionSeatEntity seat = new CushionSeatEntity(world, pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
         if (world.spawnEntity(seat) && !player.startRiding(seat)) {
             seat.setDead();
         }

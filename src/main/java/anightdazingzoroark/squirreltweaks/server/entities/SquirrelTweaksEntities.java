@@ -13,7 +13,8 @@ public class SquirrelTweaksEntities {
                 .id(new ResourceLocation("@{MOD_ID}", "cushion_seat"), 0)
                 .name("cushion_seat")
                 .tracker(64, 20, false)
-                .build());
+                .build()
+            );
         }
     }
 }
