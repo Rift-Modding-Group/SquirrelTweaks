@@ -1,5 +1,6 @@
 package anightdazingzoroark.squirreltweaks.server.blocks;
 
+import anightdazingzoroark.squirreltweaks.SquirrelTweaks;
 import anightdazingzoroark.squirreltweaks.SquirrelTweaksConfig;
 import anightdazingzoroark.squirreltweaks.server.items.SquirrelTweaksItems;
 import net.minecraft.block.Block;
@@ -31,8 +32,7 @@ public class SquirrelTweaksBlocks {
     }
 
     private static <T extends Block> T registerBlock(T block, String registryName, boolean hasItem, boolean canBeInCreative) {
-        //todo: reenable once i get an idea for a new icon
-        //if (canBeInCreative) block.setCreativeTab(SquirrelWitchery.creativeItemsTab);
+        if (canBeInCreative) block.setCreativeTab(SquirrelTweaks.CREATIVE_TAB);
         block.setRegistryName(registryName);
         block.setTranslationKey("@{MOD_ID}."+registryName);
         BLOCKS.add(block);

@@ -11,7 +11,8 @@
 package anightdazingzoroark.squirreltweaks;
 
 import anightdazingzoroark.squirreltweaks.server.ServerProxy;
-
+import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.item.ItemStack;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -22,6 +23,12 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 @Mod(modid = "@{MOD_ID}", name = "@{MOD_NAME}", version = "@{MOD_VERSION}")
 public class SquirrelTweaks {
     public static final Logger LOGGER = LogManager.getLogger("@{MOD_NAME}");
+    public static final CreativeTabs CREATIVE_TAB = new CreativeTabs("@{MOD_ID}") {
+        @Override
+        public ItemStack createIcon() {
+            return ItemStack.EMPTY;
+        }
+    };
 
     @SidedProxy(
         clientSide = "anightdazingzoroark.squirreltweaks.client.ClientProxy",

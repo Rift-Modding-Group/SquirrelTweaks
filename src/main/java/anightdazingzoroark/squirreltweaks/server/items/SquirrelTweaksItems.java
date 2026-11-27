@@ -1,5 +1,6 @@
 package anightdazingzoroark.squirreltweaks.server.items;
 
+import anightdazingzoroark.squirreltweaks.SquirrelTweaks;
 import net.minecraft.block.Block;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
@@ -21,7 +22,7 @@ public class SquirrelTweaksItems {
     }
 
     public static <T extends Item> T registerItem(T item, String registryName, boolean canBeInCreative) {
-        //if (canBeInCreative) item.setCreativeTab(SquirrelWitchery.creativeItemsTab);
+        if (canBeInCreative) item.setCreativeTab(SquirrelTweaks.CREATIVE_TAB);
         if (item.getRegistryName() == null) item.setRegistryName(registryName);
         item.setTranslationKey(registryName);
         ITEMS.add(item);

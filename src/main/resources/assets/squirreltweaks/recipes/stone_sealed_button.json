@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "conditions": [
+    {
+      "type": "minecraft:item_exists",
+      "item": "squirreltweaks:stone_sealed_button"
+    }
+  ],
+  "pattern": [
+    "SFS",
+    "FBF",
+    "SFS"
+  ],
+
+  "key": {
+    "S": {
+      "type": "forge:ore_dict",
+      "ore": "stairWood"
+    },
+    "F": {
+      "type": "forge:ore_dict",
+      "ore": "stickWood"
+    },
+    "B": {
+      "item": "minecraft:stone_button"
+    }
+  },
+
+  "result": {
+    "item": "squirreltweaks:stone_sealed_button"
+  }
+}

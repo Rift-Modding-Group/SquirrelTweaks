@@ -3,13 +3,21 @@ package anightdazingzoroark.squirreltweaks.client;
 import java.util.HashMap;
 import java.util.Map;
 
+import anightdazingzoroark.squirreltweaks.SquirrelTweaks;
 import anightdazingzoroark.squirreltweaks.SquirrelTweaksConfig;
 import anightdazingzoroark.squirreltweaks.server.blocks.FluidDrainBlock;
 import anightdazingzoroark.squirreltweaks.server.blocks.SealedButtonBlock;
 import anightdazingzoroark.squirreltweaks.server.blocks.SquirrelTweaksBlocks;
 import anightdazingzoroark.squirreltweaks.server.items.SquirrelTweaksItems;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.inventory.GuiContainerCreative;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
+import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.client.event.GuiContainerEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -19,6 +27,33 @@ import org.jetbrains.annotations.NotNull;
 
 @SideOnly(Side.CLIENT)
 public class ClientEvents {
+    @SubscribeEvent
+    public void onDrawForeground(@NotNull GuiContainerEvent.DrawForeground event) {
+        if (!(event.getGuiContainer() instanceof GuiContainerCreative gui)) return;
+
+        for (CreativeTabs tab : CreativeTabs.CREATIVE_TAB_ARRAY) {
+            if (tab != SquirrelTweaks.CREATIVE_TAB || tab.getTabPage() != GuiContainerCreative.tabPage) continue;
+
+            int column = tab.getColumn();
+            int x;
+            if (tab.isAlignedRight()) {
+                x = gui.getXSize() - 28 * (6 - column) + 6;
+            }
+            else {
+                x = column * 29 + 6;
+            }
+            int y = tab.isOnTopRow() ? -19 : gui.getYSize() + 3;
+
+            GlStateManager.disableLighting();
+            GlStateManager.color(1f, 1f, 1f, 1f);
+            GlStateManager.enableBlend();
+            Minecraft.getMinecraft().getTextureManager().bindTexture(new ResourceLocation("@{MOD_ID}", "textures/gui/creative_tab.png"));
+            Gui.drawModalRectWithCustomSizedTexture(x, y, 0, 0, 16, 16, 16, 16);
+            GlStateManager.disableBlend();
+            GlStateManager.enableLighting();
+        }
+    }
+
     @SubscribeEvent
     public void onModelRegistry(@NotNull ModelRegistryEvent event) {
         if (SquirrelTweaksConfig.modules.fluidDrain) {
