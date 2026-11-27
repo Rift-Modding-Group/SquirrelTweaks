@@ -1,0 +1,6 @@
+{
+    "variants": {
+        "powered=false": { "model": "squirreltweaks:wooden_sealed_button" },
+        "powered=true": { "model": "squirreltweaks:wooden_sealed_button_pressed"}
+    }
+}

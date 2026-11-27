@@ -1,0 +1,6 @@
+{
+  "parent": "block/cube_all",
+  "textures": {
+    "all": "squirreltweaks:blocks/stone_sealed_button_pressed"
+  }
+}

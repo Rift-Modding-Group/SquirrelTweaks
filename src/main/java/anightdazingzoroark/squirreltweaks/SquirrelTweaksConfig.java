@@ -15,6 +15,9 @@ public class SquirrelTweaksConfig {
     @Config.Name("Fluid Drain Module")
     public static final FluidDrain fluidDrain = new FluidDrain();
 
+    @Config.Name("Sealed Button Module")
+    public static final SealedButton sealedButton = new SealedButton();
+
     public static class Modules {
         @Config.Name("No Peaceful Mode")
         @Config.Comment({
@@ -44,6 +47,15 @@ public class SquirrelTweaksConfig {
         })
         @Config.RequiresMcRestart
         public boolean fluidDrain = true;
+
+        @Config.Name("Sealed Button")
+        @Config.Comment({
+            "Enables the Sealed Drain Module.",
+            "Adds solid blocks that act like the vanilla buttons.",
+            "Requires a Minecraft restart."
+        })
+        @Config.RequiresMcRestart
+        public boolean sealedButton = true;
     }
 
     public static class SpartanTwoHandedException {
@@ -92,5 +104,21 @@ public class SquirrelTweaksConfig {
         })
         @Config.RequiresMcRestart
         public int[] drainRange = {5, 5};
+    }
+
+    public static class SealedButton {
+        @Config.Name("Wooden Sealed Button")
+        @Config.Comment({
+            "Enables Wooden Sealed Buttons.",
+            "Requires a Minecraft restart."
+        })
+        public boolean woodenSealedButton = true;
+
+        @Config.Name("Stone Sealed Button")
+        @Config.Comment({
+            "Enables Stone Sealed Buttons.",
+            "Requires a Minecraft restart."
+        })
+        public boolean stoneSealedButton = true;
     }
 }

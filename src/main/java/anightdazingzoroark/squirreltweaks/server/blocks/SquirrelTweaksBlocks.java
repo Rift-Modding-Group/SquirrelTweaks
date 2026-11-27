@@ -13,10 +13,20 @@ public class SquirrelTweaksBlocks {
     private static final List<Block> BLOCKS = new ArrayList<>();
 
     public static Block FLUID_DRAIN;
+    public static Block WOODEN_SEALED_BUTTON;
+    public static Block STONE_SEALED_BUTTON;
 
     public static void registerBlocks() {
         if (SquirrelTweaksConfig.modules.fluidDrain) {
             FLUID_DRAIN = registerBlock(new FluidDrainBlock(), "fluid_drain", true, true);
+        }
+        if (SquirrelTweaksConfig.modules.sealedButton) {
+            if (SquirrelTweaksConfig.sealedButton.woodenSealedButton) {
+                WOODEN_SEALED_BUTTON = registerBlock(new SealedButtonBlock(true), "wooden_sealed_button", true, true);
+            }
+            if (SquirrelTweaksConfig.sealedButton.stoneSealedButton) {
+                STONE_SEALED_BUTTON = registerBlock(new SealedButtonBlock(false), "stone_sealed_button", true, true);
+            }
         }
     }
 

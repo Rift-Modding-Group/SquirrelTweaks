@@ -1,3 +1,5 @@
 squirreltweaks.no_peaceful_mode.difficulty_command=No Peaceful Mode has been enabled! You cannot execute this command!
 
 tile.squirreltweaks.fluid_drain.name=Fluid Drain
+tile.squirreltweaks.wooden_sealed_button.name=Wooden Sealed Button
+tile.squirreltweaks.stone_sealed_button.name=Stone Sealed Button
