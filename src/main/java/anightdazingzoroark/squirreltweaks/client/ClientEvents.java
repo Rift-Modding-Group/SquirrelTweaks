@@ -1,10 +1,17 @@
 package anightdazingzoroark.squirreltweaks.client;
 
+import anightdazingzoroark.riftlib.core.manager.AnimationDataItemStack;
+import anightdazingzoroark.riftlib.geo.GeoModel;
+import anightdazingzoroark.riftlib.item.AnimatedItemStackHolder;
+import anightdazingzoroark.riftlib.model.AnimatedGeoModel;
 import java.util.HashMap;
 import java.util.Map;
 
 import anightdazingzoroark.squirreltweaks.SquirrelTweaks;
 import anightdazingzoroark.squirreltweaks.SquirrelTweaksConfig;
+import anightdazingzoroark.riftlib.renderers.geo.GeoBlockRenderer;
+import anightdazingzoroark.riftlib.renderers.geo.GeoItemRenderer;
+import anightdazingzoroark.squirreltweaks.client.ropes.RopeConnectorRenderer;
 import anightdazingzoroark.squirreltweaks.server.blocks.FluidDrainBlock;
 import anightdazingzoroark.squirreltweaks.server.blocks.SealedButtonBlock;
 import anightdazingzoroark.squirreltweaks.server.blocks.SquirrelTweaksBlocks;
@@ -126,6 +133,53 @@ public class ClientEvents {
                     new ModelResourceLocation("@{MOD_ID}:cushion_seat", "color=" + color.getName())
                 );
             }
+        }
+
+        if (SquirrelTweaksConfig.modules.ropes) {
+            GeoBlockRenderer.registerBlockRenderer(SquirrelTweaksBlocks.ROPE_CONNECTOR, new RopeConnectorRenderer());
+            SquirrelTweaksItems.getBlockItem(SquirrelTweaksBlocks.ROPE_CONNECTOR).setTileEntityItemStackRenderer(
+                new GeoItemRenderer<>(
+                    new AnimatedGeoModel<AnimatedItemStackHolder>() {
+                        @Override
+                        public @NotNull String getModId() {
+                            return "@{MOD_ID}";
+                        }
+
+                        @Override
+                        @NotNull
+                        public String getModelIdentifier(@NotNull AnimatedItemStackHolder holder) {
+                            return "geometry.rope_connector";
+                        }
+
+                        @Override
+                        @NotNull
+                        public String getTextureLocation(@NotNull AnimatedItemStackHolder holder) {
+                            return "blocks/rope_connector.png";
+                        }
+                    },
+                    stack -> new AnimatedItemStackHolder(stack) {
+                        @Override
+                        public void initializeAnimationData(@NotNull AnimationDataItemStack animationData) {}
+                    }
+                ) {
+                    @Override
+                    public void render(
+                        @NotNull GeoModel model, @NotNull AnimatedItemStackHolder holder, float partialTicks,
+                        float red, float green, float blue, float alpha
+                    ) {
+                        model.getAllBones().get("knot").setHidden(true);
+                        super.render(model, holder, partialTicks, red, green, blue, alpha);
+                    }
+                }
+            );
+            ModelLoader.setCustomModelResourceLocation(
+                SquirrelTweaksItems.getBlockItem(SquirrelTweaksBlocks.ROPE_CONNECTOR),
+                0, new ModelResourceLocation("@{MOD_ID}:rope_connector", "inventory")
+            );
+            ModelLoader.setCustomModelResourceLocation(
+                SquirrelTweaksItems.ROPE,
+                0, new ModelResourceLocation("@{MOD_ID}:rope", "inventory")
+            );
         }
     }
 }

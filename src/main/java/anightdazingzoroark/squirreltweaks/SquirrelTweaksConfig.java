@@ -17,6 +17,9 @@ public class SquirrelTweaksConfig {
     @Config.Name("Sealed Button Module")
     public static final SealedButton sealedButton = new SealedButton();
 
+    @Config.Name("Rope Module")
+    public static Ropes ropes = new Ropes();
+
     public static class Modules {
         @Config.Name("No Peaceful Mode")
         @Config.Comment({
@@ -64,6 +67,16 @@ public class SquirrelTweaksConfig {
         })
         @Config.RequiresMcRestart
         public boolean cushionSeat = true;
+
+        @Config.Name("Ropes")
+        @Config.Comment({
+            "Enables the Rope Module.",
+            "Adds Ropes, which can be used to pull and drag Rifted Valkyrium Ships",
+            "as well as attach them to Rope Connectors.",
+            "Requires a Minecraft restart."
+        })
+        @Config.RequiresMcRestart
+        public boolean ropes = true;
     }
 
     public static class SpartanTwoHandedException {
@@ -128,5 +141,21 @@ public class SquirrelTweaksConfig {
             "Requires a Minecraft restart."
         })
         public boolean stoneSealedButton = true;
+    }
+
+    public static class Ropes {
+        @Config.Comment("Rope stiffness in newtons per block of stretch.")
+        public double stiffness = 50000;
+
+        @Config.Comment("Maximum pulling force in newtons when holding a rope by hand.")
+        public double handForce = 5000;
+
+        @Config.Name("Better With Mods Compat")
+        @Config.Comment({
+            "Allows for Better With Mod's ropes to be usable.",
+            "Requires a Minecraft restart and Better With Mods/Better With Everything installed."
+        })
+        @Config.RequiresMcRestart
+        public boolean betterWithModsCompat = true;
     }
 }

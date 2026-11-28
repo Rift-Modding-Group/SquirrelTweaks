@@ -1,8 +1,12 @@
 package anightdazingzoroark.squirreltweaks;
 
+import anightdazingzoroark.squirreltweaks.server.items.SquirrelTweaksItems;
+import betterwithmods.common.BWMBlocks;
+import net.minecraft.block.Block;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.Loader;
 import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.jetbrains.annotations.NotNull;
 
@@ -34,5 +38,13 @@ public class SquirrelTweaksUtils {
         int metadata = Integer.parseInt(string.substring(secondColonIndex + 1));
 
         return new ImmutablePair<>(itemId, metadata);
+    }
+
+    public static boolean isCompatibleRope(@NotNull ItemStack stack) {
+        if (!SquirrelTweaksConfig.modules.ropes || stack.isEmpty()) return false;
+        if (SquirrelTweaksConfig.ropes.betterWithModsCompat && Loader.isModLoaded("betterwithmods")) {
+            return Block.getBlockFromItem(stack.getItem()) == BWMBlocks.ROPE;
+        }
+        return stack.getItem() == SquirrelTweaksItems.ROPE;
     }
 }

@@ -22,3 +22,6 @@ tile.squirreltweaks.cushion_seat.brown.name=Brown Cushion Seat
 tile.squirreltweaks.cushion_seat.green.name=Green Cushion Seat
 tile.squirreltweaks.cushion_seat.red.name=Red Cushion Seat
 tile.squirreltweaks.cushion_seat.black.name=Black Cushion Seat
+
+item.squirreltweaks.rope.name=Rope
+tile.squirreltweaks.rope_connector.name=Rope Connector

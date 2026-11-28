@@ -17,6 +17,7 @@ public class SquirrelTweaksBlocks {
     public static Block WOODEN_SEALED_BUTTON;
     public static Block STONE_SEALED_BUTTON;
     public static Block CUSHION_SEAT;
+    public static Block ROPE_CONNECTOR;
 
     public static void registerBlocks() {
         if (SquirrelTweaksConfig.modules.fluidDrain) {
@@ -32,6 +33,9 @@ public class SquirrelTweaksBlocks {
         }
         if (SquirrelTweaksConfig.modules.cushionSeat) {
             CUSHION_SEAT = registerBlock(new CushionSeatBlock(), "cushion_seat", true, true);
+        }
+        if (SquirrelTweaksConfig.modules.ropes) {
+            ROPE_CONNECTOR = registerBlock(new RopeConnectorBlock(), "rope_connector", true, true);
         }
     }
 

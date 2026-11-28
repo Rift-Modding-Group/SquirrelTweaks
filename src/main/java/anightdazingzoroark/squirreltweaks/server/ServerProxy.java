@@ -1,18 +1,26 @@
 package anightdazingzoroark.squirreltweaks.server;
 
 import anightdazingzoroark.squirreltweaks.SquirrelTweaksConfig;
+import anightdazingzoroark.riftlib.model.AnimatedGeoModel;
 import anightdazingzoroark.squirreltweaks.server.blocks.SquirrelTweaksBlocks;
 import anightdazingzoroark.squirreltweaks.server.entities.CushionSeatEntity;
 import anightdazingzoroark.squirreltweaks.server.entities.SquirrelTweaksEntities;
 import anightdazingzoroark.squirreltweaks.server.items.SquirrelTweaksItems;
+import anightdazingzoroark.squirreltweaks.server.tileentities.RopeConnectorTileEntity;
+import anightdazingzoroark.squirreltweaks.server.ropes.RopeEvents;
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
+import net.minecraftforge.fml.common.registry.GameRegistry;
+import org.jetbrains.annotations.NotNull;
+import valkyrienwarfare.api.BlockMass;
 import valkyrienwarfare.api.RiftedValkyriumAPI;
 
 public class ServerProxy {
     public void preInit(FMLPreInitializationEvent event) {
         //---registries---
         SquirrelTweaksBlocks.registerBlocks();
+        SquirrelTweaksItems.registerItems();
         SquirrelTweaksEntities.registerEntities();
 
         //---events---
@@ -23,6 +31,30 @@ public class ServerProxy {
         //--compat---
         if (SquirrelTweaksConfig.modules.cushionSeat) {
             RiftedValkyriumAPI.setEntityAlignWithShip(CushionSeatEntity.class);
+        }
+        if (SquirrelTweaksConfig.modules.ropes) {
+            GameRegistry.registerTileEntity(RopeConnectorTileEntity.class, new ResourceLocation("@{MOD_ID}", "rope_connector"));
+            AnimatedGeoModel.registerServerModel(RopeConnectorTileEntity.class, () -> new AnimatedGeoModel<>() {
+                @Override
+                @NotNull
+                public String getModId() {
+                    return "@{MOD_ID}";
+                }
+
+                @Override
+                @NotNull
+                public String getModelIdentifier(@NotNull RopeConnectorTileEntity connector) {
+                    return "geometry.rope_connector";
+                }
+
+                @Override
+                @NotNull
+                public String getTextureLocation(@NotNull RopeConnectorTileEntity connector) {
+                    return "blocks/rope_connector.png";
+                }
+            });
+            MinecraftForge.EVENT_BUS.register(new RopeEvents());
+            RiftedValkyriumAPI.setBlockMass(SquirrelTweaksBlocks.ROPE_CONNECTOR, BlockMass.NEGLIGIBLE);
         }
     }
 }

@@ -117,6 +117,14 @@ dependencies {
 
     //rifted valk api for compat
     compileOnly files("libs/valkyrienskies-2.3.0-api.jar")
+    testImplementation files("libs/valkyrienskies-2.3.0-api.jar")
+
+    //riftlibrary
+    compileOnly files("libs/riftlib-2.4.0-dev.jar")
+    testImplementation files("libs/riftlib-2.4.0-dev.jar")
+
+    //better with mods
+    modImplementation "curse.maven:better-with-everything-896908:9707567"
 }
 
 cleanroom {

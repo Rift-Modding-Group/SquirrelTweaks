@@ -1,6 +1,7 @@
 package anightdazingzoroark.squirreltweaks.server.items;
 
 import anightdazingzoroark.squirreltweaks.SquirrelTweaks;
+import anightdazingzoroark.squirreltweaks.SquirrelTweaksConfig;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockColored;
 import net.minecraft.item.Item;
@@ -19,14 +20,22 @@ public class SquirrelTweaksItems {
     public static final List<Item> ITEMS = new ArrayList<>();
     public static final Map<Block, ItemBlock> BLOCK_ITEMS = new HashMap<>();
 
+    public static Item ROPE;
+
     public static ItemBlock getBlockItem(Block block) {
         return BLOCK_ITEMS.get(block);
+    }
+
+    public static void registerItems() {
+        if (SquirrelTweaksConfig.modules.ropes) {
+            ROPE = registerItem(new RopeItem(), "rope", true);
+        }
     }
 
     public static <T extends Item> T registerItem(T item, String registryName, boolean canBeInCreative) {
         if (canBeInCreative) item.setCreativeTab(SquirrelTweaks.CREATIVE_TAB);
         if (item.getRegistryName() == null) item.setRegistryName(registryName);
-        item.setTranslationKey(registryName);
+        item.setTranslationKey("@{MOD_ID}."+registryName);
         ITEMS.add(item);
         return item;
     }

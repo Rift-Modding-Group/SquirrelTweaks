@@ -22,7 +22,7 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 
 @Mod(
     modid = "@{MOD_ID}", name = "@{MOD_NAME}", version = "@{MOD_VERSION}",
-    dependencies = "after:valkyrienskies@[2.3.0,)"
+    dependencies = "after:valkyrienskies@[2.3.0,);"+"after:riftlib@[2.4.0,)"+"after:betterwithmods"
 )
 public class SquirrelTweaks {
     public static final Logger LOGGER = LogManager.getLogger("@{MOD_NAME}");
