@@ -7,6 +7,7 @@ import anightdazingzoroark.squirreltweaks.server.blocks.SquirrelTweaksBlocks;
 import anightdazingzoroark.squirreltweaks.server.entities.CushionSeatEntity;
 import anightdazingzoroark.squirreltweaks.server.entities.SquirrelTweaksEntities;
 import anightdazingzoroark.squirreltweaks.server.items.SquirrelTweaksItems;
+import anightdazingzoroark.squirreltweaks.server.tileentities.OpticalSensorTileEntity;
 import anightdazingzoroark.squirreltweaks.server.tileentities.RopeConnectorTileEntity;
 import anightdazingzoroark.squirreltweaks.server.ropes.RopeEvents;
 import net.minecraft.util.ResourceLocation;
@@ -56,6 +57,9 @@ public class ServerProxy {
             });
             MinecraftForge.EVENT_BUS.register(new RopeEvents());
             RiftedValkyriumAPI.setBlockMass(SquirrelTweaksBlocks.ROPE_CONNECTOR, BlockMass.NEGLIGIBLE);
+        }
+        if (SquirrelTweaksConfig.modules.opticalSensor) {
+            GameRegistry.registerTileEntity(OpticalSensorTileEntity.class, new ResourceLocation(SquirrelTweaks.MODID, "optical_sensor"));
         }
     }
 }

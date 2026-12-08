@@ -1,0 +1,8 @@
+{
+  "parent": "block/orientable",
+  "textures": {
+    "top": "minecraft:blocks/furnace_top",
+    "front": "minecraft:blocks/dropper_front_vertical",
+    "side": "minecraft:blocks/furnace_side"
+  }
+}

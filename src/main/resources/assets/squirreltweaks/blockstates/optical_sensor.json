@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "facing=down": { "model": "squirreltweaks:optical_sensor_vertical", "x": 180 },
+    "facing=up": { "model": "squirreltweaks:optical_sensor_vertical" },
+    "facing=north": { "model": "squirreltweaks:optical_sensor" },
+    "facing=south": { "model": "squirreltweaks:optical_sensor", "y": 180 },
+    "facing=west": { "model": "squirreltweaks:optical_sensor", "y": 270 },
+    "facing=east": { "model": "squirreltweaks:optical_sensor", "y": 90 }
+  }
+}

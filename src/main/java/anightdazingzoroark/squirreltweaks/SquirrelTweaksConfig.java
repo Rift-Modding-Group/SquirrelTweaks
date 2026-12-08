@@ -20,6 +20,9 @@ public class SquirrelTweaksConfig {
     @Config.Name("Rope Module")
     public static Ropes ropes = new Ropes();
 
+    @Config.Name("Optical Sensor Module")
+    public static OpticalSensor opticalSensor = new OpticalSensor();
+
     public static class Modules {
         @Config.Name("No Peaceful Mode")
         @Config.Comment({
@@ -77,6 +80,17 @@ public class SquirrelTweaksConfig {
         })
         @Config.RequiresMcRestart
         public boolean ropes = true;
+
+        @Config.Name("Optical Sensor")
+        @Config.Comment({
+            "Enables the Optical Sensor Module.",
+            "Adds the Optical Sensor, a block that uses a laser to detect",
+            "a solid block or entity, and emits a redstone signal when",
+            "detecting either of them",
+            "Requires a Minecraft restart."
+        })
+        @Config.RequiresMcRestart
+        public boolean opticalSensor = true;
     }
 
     public static class SpartanTwoHandedException {
@@ -157,5 +171,25 @@ public class SquirrelTweaksConfig {
         })
         @Config.RequiresMcRestart
         public boolean betterWithModsCompat = true;
+    }
+
+    public static class OpticalSensor {
+        @Config.Name("Optical Sensor Single Pulse")
+        @Config.Comment({
+            "Makes the Optical Sensor send a temporary redstone pulse that expires after a while.",
+            "Requires a Minecraft restart."
+        })
+        @Config.RequiresMcRestart
+        public boolean singlePulse = false;
+
+        @Config.Name("Optical Sensor Detection Range")
+        @Config.Comment({
+            "Set the minimum and maximum length in blocks of the detecting laser.",
+            "First param sets the minimum length, second sets the maximum length.",
+            "Requires a Minecraft restart."
+        })
+        @Config.RangeInt(min = 1)
+        @Config.RequiresMcRestart
+        public int[] detectionRange = {1, 6};
     }
 }

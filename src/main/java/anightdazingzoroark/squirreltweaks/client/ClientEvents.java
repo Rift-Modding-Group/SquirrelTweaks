@@ -13,6 +13,7 @@ import anightdazingzoroark.riftlib.renderers.geo.GeoBlockRenderer;
 import anightdazingzoroark.riftlib.renderers.geo.GeoItemRenderer;
 import anightdazingzoroark.squirreltweaks.client.ropes.RopeConnectorRenderer;
 import anightdazingzoroark.squirreltweaks.server.blocks.FluidDrainBlock;
+import anightdazingzoroark.squirreltweaks.server.blocks.OpticalSensorBlock;
 import anightdazingzoroark.squirreltweaks.server.blocks.SealedButtonBlock;
 import anightdazingzoroark.squirreltweaks.server.blocks.SquirrelTweaksBlocks;
 import anightdazingzoroark.squirreltweaks.server.items.SquirrelTweaksItems;
@@ -22,6 +23,7 @@ import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.inventory.GuiContainerCreative;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
+import net.minecraft.client.renderer.block.statemap.StateMap;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.util.ResourceLocation;
@@ -179,6 +181,17 @@ public class ClientEvents {
             ModelLoader.setCustomModelResourceLocation(
                 SquirrelTweaksItems.ROPE,
                 0, new ModelResourceLocation(SquirrelTweaks.MODID + ":rope", "inventory")
+            );
+        }
+
+        if (SquirrelTweaksConfig.modules.opticalSensor) {
+            ModelLoader.setCustomStateMapper(
+                SquirrelTweaksBlocks.OPTICAL_SENSOR,
+                new StateMap.Builder().ignore(OpticalSensorBlock.POWERED).build()
+            );
+            ModelLoader.setCustomModelResourceLocation(
+                SquirrelTweaksItems.getBlockItem(SquirrelTweaksBlocks.OPTICAL_SENSOR),
+                0, new ModelResourceLocation(SquirrelTweaks.MODID + ":optical_sensor", "inventory")
             );
         }
     }

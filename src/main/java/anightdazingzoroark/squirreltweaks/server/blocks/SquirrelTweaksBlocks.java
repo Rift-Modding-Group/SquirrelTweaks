@@ -18,6 +18,7 @@ public class SquirrelTweaksBlocks {
     public static Block STONE_SEALED_BUTTON;
     public static Block CUSHION_SEAT;
     public static Block ROPE_CONNECTOR;
+    public static Block OPTICAL_SENSOR;
 
     public static void registerBlocks() {
         if (SquirrelTweaksConfig.modules.fluidDrain) {
@@ -36,6 +37,9 @@ public class SquirrelTweaksBlocks {
         }
         if (SquirrelTweaksConfig.modules.ropes) {
             ROPE_CONNECTOR = registerBlock(new RopeConnectorBlock(), "rope_connector", true, true);
+        }
+        if (SquirrelTweaksConfig.modules.opticalSensor) {
+            OPTICAL_SENSOR = registerBlock(new OpticalSensorBlock(), "optical_sensor", true, true);
         }
     }
 
