@@ -4,7 +4,7 @@
   "package": "anightdazingzoroark.squirreltweaks.mixin",
   "plugin": "anightdazingzoroark.squirreltweaks.SquirrelTweaksMixinPlugin",
   "compatibilityLevel": "JAVA_25",
-  "refmap": "mixins.squirreltweaks.refmap.json",
+  "refmap": "squirreltweaks.refmap.json",
   "mixins": [
     "nopeacefulmode.MixinNPMCommandDifficulty",
     "spartantwohandedexception.MixinWeaponPropertyTwoHanded"

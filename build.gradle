@@ -1,17 +1,20 @@
 plugins {
     id 'java'
+    id 'java-library'
+    id 'maven-publish'
+    id 'com.gradleup.shadow' version '9.5.1'
+    id 'org.jetbrains.gradle.plugin.idea-ext' version '1.4.1'
     id 'com.cleanroommc.cleanroomgradle'
-    id 'com.cleanroommc.conventions' version '1.4.0' apply false
-    id 'idea'
+    id 'net.kyori.blossom' version '2.2.0'
 }
 
-apply plugin: 'com.cleanroommc.conventions.style'
-apply plugin: 'com.cleanroommc.conventions.license'
-apply plugin: 'com.cleanroommc.conventions.annotations'
-apply plugin: 'com.cleanroommc.conventions.testing'
-apply plugin: 'com.cleanroommc.conventions.publishing'
-apply plugin: 'com.cleanroommc.tokenenvoy'
-apply plugin: 'me.modmuss50.mod-publish-plugin'
+import org.jetbrains.gradle.ext.Gradle
+import net.minecraftforge.renamer.gradle.RenameJar
+
+ext {
+    //noinspection GroovyAssignabilityCheck
+    access_transformer_locations = "${mod_id}_at.cfg"
+}
 
 version = mod_version
 group = root_package
@@ -21,110 +24,28 @@ base {
 }
 
 java {
-    toolchain.languageVersion = JavaLanguageVersion.of(providers.gradleProperty('conventions.javaMajor').get())
-}
-
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'
-}
-
-tasks.withType(Javadoc).configureEach {
-    options.encoding = 'UTF-8'
-    options.addStringOption('Xdoclint:all,-missing', '-quiet')
-}
-
-tasks.withType(Test).configureEach {
-    defaultCharacterEncoding = 'UTF-8'
-}
-
-def accessTransformerNames = access_transformers.tokenize()
-def mixinConfig = "mixins.${mod_id}.json"
-def dependOnHei = depend_on_hei.toBoolean()
-def heiDependency = { dependOnHei ? it.requires('had-enough-items') : it.optional('had-enough-items') }
-
-conventions {
-    if (mod_authors) {
-        author = mod_authors
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+    if (generate_sources_jar.toBoolean()) {
+        withSourcesJar()
+    }
+    if (generate_javadocs_jar.toBoolean()) {
+        withJavadocJar()
     }
 }
 
-publishMods {
-    modLoaders.add('forge')
-    type = mod_version.contains('-alpha') ? ALPHA : mod_version.contains('-') ? BETA : STABLE
-    maxRetries = 5
-    if (curseforge_project_id) {
-        curseforge {
-            projectId = curseforge_project_id
-            accessToken = providers.environmentVariable('CURSEFORGE_TOKEN')
-            minecraftVersions.add('1.12.2')
-            heiDependency(it)
-        }
-    }
-    if (modrinth_project_id) {
-        modrinth {
-            projectId = modrinth_project_id
-            accessToken = providers.environmentVariable('MODRINTH_TOKEN')
-            minecraftVersions.add('1.12.2')
-            heiDependency(it)
-        }
-    }
+configurations {
+    contain
+    implementation.extendsFrom(contain)
 }
-
-afterEvaluate {
-    publishMods.file = tasks.named('reobfJar').flatMap { it.output }
-}
-
-repositories {
-    exclusiveContent {
-        forRepository {
-            maven {
-                name 'CurseMaven'
-                url 'https://curse.cleanroommc.com'
-            }
-        }
-        filter {
-            includeGroup 'curse.maven'
-        }
-    }
-    exclusiveContent {
-        forRepository {
-            maven {
-                name 'CleanroomMC'
-                url 'https://maven.cleanroommc.com'
-            }
-        }
-        filter {
-            includeGroup 'mezz'
-        }
-    }
-}
-
-apply from: 'gradle/scripts/mod-dependencies.gradle'
 
 dependencies {
     implementation cleanroom.userdev(cleanroom_version) {
-        accessTransformers.from(accessTransformerNames.collect { "src/main/resources/META-INF/$it" })
+        if (use_access_transformer.toBoolean()) {
+            accessTransformers.from(access_transformer_locations.tokenize().collect { "src/main/resources/META-INF/$it" })
+        }
     }
-    if (dependOnHei) {
-        implementation 'mezz:jei:4.36.1:dev'
-    }
-    else {
-        runtimeOnly 'mezz:jei:4.36.1:dev'
-    }
-
-    //spartan weaponry for some compat
-    modImplementation 'curse.maven:spartan-weaponry-278141:6839689'
-
-    //rifted valk api for compat
-    compileOnly files("libs/valkyrienskies-2.3.0-api.jar")
-    testImplementation files("libs/valkyrienskies-2.3.0-api.jar")
-
-    //riftlibrary
-    compileOnly files("libs/riftlib-2.4.0-dev.jar")
-    testImplementation files("libs/riftlib-2.4.0-dev.jar")
-
-    //better with mods
-    modImplementation "curse.maven:better-with-everything-896908:9707567"
 }
 
 cleanroom {
@@ -133,60 +54,183 @@ cleanroom {
             configure {
                 username = minecraft_username
                 jvmArgs extra_jvm_args.tokenize()
-                systemProperty 'crl.dev.mixin', mixinConfig
             }
         }
         server {
             configure {
                 jvmArgs extra_jvm_args.tokenize()
-                systemProperty 'crl.dev.mixin', mixinConfig
             }
         }
     }
 }
 
-tokenEnvoy {
-    set 'MOD_VERSION', project.version
-    set 'MOD_AUTHORS', mod_authors.tokenize(',')*.trim().join('", "')
-    set file('tokens.properties')
+dependencies {
+    if (use_asset_mover.toBoolean()) {
+        implementation "com.cleanroommc:assetmover:${asset_mover_version}"
+    }
+    if (enable_junit_testing.toBoolean()) {
+        testImplementation 'org.junit.jupiter:junit-jupiter:6.0.3'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+        testImplementation 'org.mockito:mockito-core:5.24.0'
+        testImplementation 'org.mockito:mockito-junit-jupiter:5.24.0'
+    }
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    workingDir = layout.buildDirectory.dir('test-run').get().asFile
+    doFirst {
+        workingDir.mkdirs()
+    }
+}
+
+apply from: 'gradle/scripts/dependencies.gradle'
+
+sourceSets {
+    main {
+        blossom {
+            javaSources {
+                property('mod_id', mod_id)
+                property('mod_name', mod_name)
+                property('mod_version', mod_version)
+                property('package', "${root_package}.${mod_id}")
+            }
+            resources {
+                property('mod_id', mod_id)
+                property('mod_name', mod_name)
+                property('mod_version', mod_version)
+                property('mod_description', mod_description)
+                property('mod_authors', mod_authors.toString().split(',').findAll { !it.isBlank() }.collect { "\"${it.strip()}\"" }.join(', '))
+                property('mod_credits', mod_credits)
+                property('mod_url', mod_url)
+                property('mod_update_json', mod_update_json)
+                property('mod_logo_path', mod_logo_path)
+                property('mod_issue_tracker', mod_issue_tracker)
+            }
+        }
+    }
+    test {
+        compileClasspath += sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+
+idea {
+    module {
+        inheritOutputDirs = true
+    }
+    project {
+        settings {
+            runConfigurations {
+                '1. Build'(Gradle) {
+                    taskNames = ["build"]
+                }
+                '2. Run Client'(Gradle) {
+                    taskNames = ["runClient"]
+                }
+                '3. Run Server'(Gradle) {
+                    taskNames = ["runServer"]
+                }
+            }
+            compiler.javac {
+                afterEvaluate {
+                    javacAdditionalOptions = '-encoding utf8'
+                    moduleJavacAdditionalOptions = [
+                            (project.name + '.main'): tasks.compileJava.options.compilerArgs.collect { "\"${it}\"" }.join(' ')
+                    ]
+                }
+            }
+            taskTriggers {
+                beforeSync tasks.named("prepareDeobf")
+            }
+        }
+    }
+}
+
+if (!enable_shadow.toBoolean()) {
+    shadowJar.enabled = false
+}
+
+compileJava {
+    sourceCompatibility = targetCompatibility = JavaVersion.VERSION_25
 }
 
 jar {
-    manifest {
-        attributes 'Implementation-Title': project.name,
-            'Implementation-Version': project.version,
-            'Implementation-Vendor': 'CleanroomMC',
-            'Implementation-Vendor-Id': project.group,
-            'Specification-Title': project.name,
-            'Specification-Version': project.version,
-            'Specification-Vendor': 'CleanroomMC',
-            'MixinConfigs': mixinConfig
-        if (accessTransformerNames) {
-            attributes 'FMLAT': accessTransformerNames.join(' ')
-        }
-        if (coremod_plugin_class) {
-            attributes 'FMLCorePlugin': coremod_plugin_class
-            if (coremod_includes_mod.toBoolean()) {
-                attributes 'FMLCorePluginContainsFMLMod': true, 'ForceLoadAsMod': true
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    into('/') {
+        from configurations.contain
+    }
+    doFirst {
+        manifest {
+            def attribute_map = [:]
+            attribute_map['ModType'] = "CRL"
+            attribute_map['MixinConfigs'] = "${mod_id}.mixin.json"
+            if (configurations.contain.size() > 0) {
+                attribute_map['ContainedDeps'] = configurations.contain.collect { it.name }.join(' ')
+                attribute_map['NonModDeps'] = true
             }
+            if (is_coremod.toBoolean()) {
+                attribute_map['FMLCorePlugin'] = coremod_plugin_class_name
+                if (coremod_includes_mod.toBoolean()) {
+                    attribute_map['FMLCorePluginContainsFMLMod'] = true
+                    attribute_map['ForceLoadAsMod'] = true
+                }
+            }
+            if (use_access_transformer.toBoolean()) {
+                attribute_map['FMLAT'] = access_transformer_locations
+            }
+            attributes(attribute_map)
         }
     }
 }
 
-tasks.withType(AbstractArchiveTask).configureEach {
-    preserveFileTimestamps = false
-    reproducibleFileOrder = true
+if (enable_shadow.toBoolean()) {
+    tasks.named('reobfJar', RenameJar) {
+        from(tasks.named('shadowJar'))
+    }
 }
 
-tasks.withType(Checkstyle).configureEach {
-    enabled = enable_checkstyle.toBoolean()
+shadowJar {
+    //noinspection GroovyAssignabilityCheck,GroovyAccessibility
+    configurations = [project.configurations.shadow]
+    archiveClassifier = "shadow"
 }
 
-tasks.matching { it.name in ['clearSkiesCheck', 'formatJavaCheck'] }.configureEach {
-    enabled = enable_formatting.toBoolean()
+compileTestJava {
+    sourceCompatibility = targetCompatibility = JavaVersion.VERSION_25
 }
 
-// TODO: fundamental Foundation issue
+test {
+    useJUnitPlatform()
+    javaLauncher.set(javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(25)
+    })
+    if (show_testing_output.toBoolean()) {
+        testLogging {
+            showStandardStreams = true
+        }
+    }
+}
+
+// Required by Foundation when launching through JavaExec, as in the template.
 tasks.withType(JavaExec).configureEach {
     systemProperty 'foundation.loadsall', 'true'
 }
+
+tasks.matching { it.name in ['runClient', 'runServer'] }.configureEach {
+    systemProperty 'crl.dev.mixin', "${mod_id}.mixin.json"
+    if (enable_foundation_debug.toBoolean()) {
+        systemProperty 'foundation.dump', 'true'
+        systemProperty 'foundation.verbose', 'true'
+    }
+    if (is_coremod.toBoolean()) {
+        systemProperty 'fml.coreMods.load', coremod_plugin_class_name
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+apply from: 'gradle/scripts/publishing.gradle'
+apply from: 'gradle/scripts/extra.gradle'

@@ -2,7 +2,7 @@ package anightdazingzoroark.squirreltweaks;
 
 import net.minecraftforge.common.config.Config;
 
-@Config(modid = "@{MOD_ID}")
+@Config(modid = SquirrelTweaks.MODID)
 public class SquirrelTweaksConfig {
     @Config.Name("Modules")
     @Config.Comment("Enable or disable each different module here")

@@ -1,0 +1,39 @@
+repositories {
+    // CleanroomGradle supplies CleanroomMC, Maven Central and Mojang repositories.
+    maven {
+        name = 'CurseMaven'
+        url = 'https://cursemaven.com'
+    }
+    maven {
+        name = 'CleanroomCurseMaven'
+        url = 'https://curse.cleanroommc.com'
+    }
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+    }
+    mavenCentral()
+    mavenLocal() // Must be last for caching to work
+}
+
+apply from: 'gradle/scripts/mod-dependencies.gradle'
+
+dependencies {
+    implementation deobf('curse.maven:hei-557549:6187146')
+
+    //spartan weaponry for some compat
+    modImplementation 'curse.maven:spartan-weaponry-278141:6839689'
+
+    //better with mods
+    modImplementation 'curse.maven:better-with-everything-896908:9707567'
+
+    //rifted valk api for compat
+    compileOnly files("libs/valkyrienskies-2.3.0-api.jar")
+    testImplementation files("libs/valkyrienskies-2.3.0-api.jar")
+
+    //riftlibrary
+    compileOnly files("libs/riftlib-2.4.0-dev.jar")
+    testImplementation files("libs/riftlib-2.4.0-dev.jar")
+
+    implementation 'org.jetbrains:annotations:26.0.2'
+}

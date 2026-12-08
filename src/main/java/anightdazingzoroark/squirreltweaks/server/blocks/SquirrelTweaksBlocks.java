@@ -42,7 +42,7 @@ public class SquirrelTweaksBlocks {
     private static <T extends Block> T registerBlock(T block, String registryName, boolean hasItem, boolean canBeInCreative) {
         if (canBeInCreative) block.setCreativeTab(SquirrelTweaks.CREATIVE_TAB);
         block.setRegistryName(registryName);
-        block.setTranslationKey("@{MOD_ID}."+registryName);
+        block.setTranslationKey(SquirrelTweaks.MODID + "." + registryName);
         BLOCKS.add(block);
         if (hasItem) SquirrelTweaksItems.registerBlockItem(block, registryName, canBeInCreative);
         return block;

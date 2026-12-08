@@ -1,5 +1,6 @@
 package anightdazingzoroark.squirreltweaks.server.entities;
 
+import anightdazingzoroark.squirreltweaks.SquirrelTweaks;
 import anightdazingzoroark.squirreltweaks.SquirrelTweaksConfig;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.EntityEntryBuilder;
@@ -10,7 +11,7 @@ public class SquirrelTweaksEntities {
         if (SquirrelTweaksConfig.modules.cushionSeat) {
             ForgeRegistries.ENTITIES.register(EntityEntryBuilder.<CushionSeatEntity>create()
                 .entity(CushionSeatEntity.class)
-                .id(new ResourceLocation("@{MOD_ID}", "cushion_seat"), 0)
+                .id(new ResourceLocation(SquirrelTweaks.MODID, "cushion_seat"), 0)
                 .name("cushion_seat")
                 .tracker(64, 20, false)
                 .build()

@@ -8,6 +8,7 @@ import anightdazingzoroark.riftlib.geo.GeoQuad;
 import anightdazingzoroark.riftlib.geo.GeoVertex;
 import anightdazingzoroark.riftlib.model.AnimatedGeoModel;
 import anightdazingzoroark.riftlib.renderers.geo.IGeoRenderer;
+import anightdazingzoroark.squirreltweaks.SquirrelTweaks;
 import anightdazingzoroark.squirreltweaks.server.blocks.RopeConnectorBlock;
 import anightdazingzoroark.squirreltweaks.server.ropes.RopeForce;
 import anightdazingzoroark.squirreltweaks.server.ropes.RopeSimulation;
@@ -38,7 +39,7 @@ public class RopeRenderer implements IGeoRenderer<AnimatedBlockStateHolder> {
         @Override
         @NotNull
         public String getModId() {
-            return "@{MOD_ID}";
+            return SquirrelTweaks.MODID;
         }
 
         @Override

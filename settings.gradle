@@ -9,4 +9,8 @@ pluginManagement {
 
 plugins {
     id 'com.cleanroommc.cleanroomgradle.settings' version '0.22.0'
+    // Automatic toolchain provisioning
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
+
+rootProject.name = rootProject.projectDir.getName()

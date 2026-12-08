@@ -5,6 +5,7 @@ import anightdazingzoroark.riftlib.core.manager.AnimationDataBlock;
 import anightdazingzoroark.riftlib.geo.GeoModel;
 import anightdazingzoroark.riftlib.model.AnimatedGeoModel;
 import anightdazingzoroark.riftlib.renderers.geo.GeoBlockRenderer;
+import anightdazingzoroark.squirreltweaks.SquirrelTweaks;
 import anightdazingzoroark.squirreltweaks.server.blocks.RopeConnectorBlock;
 import anightdazingzoroark.squirreltweaks.server.tileentities.RopeConnectorTileEntity;
 import net.minecraft.block.state.IBlockState;
@@ -24,7 +25,7 @@ public class RopeConnectorRenderer extends GeoBlockRenderer<AnimatedBlockStateHo
                 @Override
                 @NotNull
                 public String getModId() {
-                    return "@{MOD_ID}";
+                    return SquirrelTweaks.MODID;
                 }
 
                 @Override

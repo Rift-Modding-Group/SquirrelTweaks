@@ -35,7 +35,7 @@ public class SquirrelTweaksItems {
     public static <T extends Item> T registerItem(T item, String registryName, boolean canBeInCreative) {
         if (canBeInCreative) item.setCreativeTab(SquirrelTweaks.CREATIVE_TAB);
         if (item.getRegistryName() == null) item.setRegistryName(registryName);
-        item.setTranslationKey("@{MOD_ID}."+registryName);
+        item.setTranslationKey(SquirrelTweaks.MODID + "." + registryName);
         ITEMS.add(item);
         return item;
     }

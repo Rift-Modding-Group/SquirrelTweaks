@@ -1,5 +1,6 @@
 package anightdazingzoroark.squirreltweaks.server;
 
+import anightdazingzoroark.squirreltweaks.SquirrelTweaks;
 import anightdazingzoroark.squirreltweaks.SquirrelTweaksConfig;
 import anightdazingzoroark.riftlib.model.AnimatedGeoModel;
 import anightdazingzoroark.squirreltweaks.server.blocks.SquirrelTweaksBlocks;
@@ -33,12 +34,12 @@ public class ServerProxy {
             RiftedValkyriumAPI.setEntityAlignWithShip(CushionSeatEntity.class);
         }
         if (SquirrelTweaksConfig.modules.ropes) {
-            GameRegistry.registerTileEntity(RopeConnectorTileEntity.class, new ResourceLocation("@{MOD_ID}", "rope_connector"));
+            GameRegistry.registerTileEntity(RopeConnectorTileEntity.class, new ResourceLocation(SquirrelTweaks.MODID, "rope_connector"));
             AnimatedGeoModel.registerServerModel(RopeConnectorTileEntity.class, () -> new AnimatedGeoModel<>() {
                 @Override
                 @NotNull
                 public String getModId() {
-                    return "@{MOD_ID}";
+                    return SquirrelTweaks.MODID;
                 }
 
                 @Override

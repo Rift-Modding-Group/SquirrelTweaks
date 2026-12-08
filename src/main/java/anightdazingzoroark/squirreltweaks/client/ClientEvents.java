@@ -55,7 +55,7 @@ public class ClientEvents {
             GlStateManager.disableLighting();
             GlStateManager.color(1f, 1f, 1f, 1f);
             GlStateManager.enableBlend();
-            Minecraft.getMinecraft().getTextureManager().bindTexture(new ResourceLocation("@{MOD_ID}", "textures/gui/creative_tab.png"));
+            Minecraft.getMinecraft().getTextureManager().bindTexture(new ResourceLocation(SquirrelTweaks.MODID, "textures/gui/creative_tab.png"));
             Gui.drawModalRectWithCustomSizedTexture(x, y, 0, 0, 16, 16, 16, 16);
             GlStateManager.disableBlend();
             GlStateManager.enableLighting();
@@ -72,7 +72,7 @@ public class ClientEvents {
                     models.put(
                         state,
                         new ModelResourceLocation(
-                            "@{MOD_ID}:" + model,
+                            SquirrelTweaks.MODID + ":" + model,
                             "facing=" + state.getValue(FluidDrainBlock.FACING).getName()
                         )
                     );
@@ -81,7 +81,7 @@ public class ClientEvents {
             });
             ModelLoader.setCustomModelResourceLocation(
                 SquirrelTweaksItems.getBlockItem(SquirrelTweaksBlocks.FLUID_DRAIN),
-                0, new ModelResourceLocation("squirreltweaks:fluid_drain", "inventory")
+                0, new ModelResourceLocation(SquirrelTweaks.MODID + ":fluid_drain", "inventory")
             );
         }
 
@@ -93,7 +93,7 @@ public class ClientEvents {
                         models.put(
                             state,
                             new ModelResourceLocation(
-                                "@{MOD_ID}:wooden_sealed_button",
+                                SquirrelTweaks.MODID + ":wooden_sealed_button",
                                 "powered=" + state.getValue(SealedButtonBlock.PRESSED).toString()
                             )
                         );
@@ -102,7 +102,7 @@ public class ClientEvents {
                 });
                 ModelLoader.setCustomModelResourceLocation(
                     SquirrelTweaksItems.getBlockItem(SquirrelTweaksBlocks.WOODEN_SEALED_BUTTON),
-                    0, new ModelResourceLocation("squirreltweaks:wooden_sealed_button", "inventory")
+                    0, new ModelResourceLocation(SquirrelTweaks.MODID + ":wooden_sealed_button", "inventory")
                 );
             }
             if (SquirrelTweaksConfig.sealedButton.stoneSealedButton) {
@@ -112,7 +112,7 @@ public class ClientEvents {
                         models.put(
                             state,
                             new ModelResourceLocation(
-                                "@{MOD_ID}:stone_sealed_button",
+                                SquirrelTweaks.MODID + ":stone_sealed_button",
                                 "powered=" + state.getValue(SealedButtonBlock.PRESSED).toString()
                             )
                         );
@@ -121,7 +121,7 @@ public class ClientEvents {
                 });
                 ModelLoader.setCustomModelResourceLocation(
                     SquirrelTweaksItems.getBlockItem(SquirrelTweaksBlocks.STONE_SEALED_BUTTON),
-                    0, new ModelResourceLocation("squirreltweaks:stone_sealed_button", "inventory")
+                    0, new ModelResourceLocation(SquirrelTweaks.MODID + ":stone_sealed_button", "inventory")
                 );
             }
         }
@@ -130,7 +130,7 @@ public class ClientEvents {
             for (EnumDyeColor color : EnumDyeColor.values()) {
                 ModelLoader.setCustomModelResourceLocation(
                     SquirrelTweaksItems.getBlockItem(SquirrelTweaksBlocks.CUSHION_SEAT), color.getMetadata(),
-                    new ModelResourceLocation("@{MOD_ID}:cushion_seat", "color=" + color.getName())
+                    new ModelResourceLocation(SquirrelTweaks.MODID + ":cushion_seat", "color=" + color.getName())
                 );
             }
         }
@@ -142,7 +142,7 @@ public class ClientEvents {
                     new AnimatedGeoModel<AnimatedItemStackHolder>() {
                         @Override
                         public @NotNull String getModId() {
-                            return "@{MOD_ID}";
+                            return SquirrelTweaks.MODID;
                         }
 
                         @Override
@@ -174,11 +174,11 @@ public class ClientEvents {
             );
             ModelLoader.setCustomModelResourceLocation(
                 SquirrelTweaksItems.getBlockItem(SquirrelTweaksBlocks.ROPE_CONNECTOR),
-                0, new ModelResourceLocation("@{MOD_ID}:rope_connector", "inventory")
+                0, new ModelResourceLocation(SquirrelTweaks.MODID + ":rope_connector", "inventory")
             );
             ModelLoader.setCustomModelResourceLocation(
                 SquirrelTweaksItems.ROPE,
-                0, new ModelResourceLocation("@{MOD_ID}:rope", "inventory")
+                0, new ModelResourceLocation(SquirrelTweaks.MODID + ":rope", "inventory")
             );
         }
     }
