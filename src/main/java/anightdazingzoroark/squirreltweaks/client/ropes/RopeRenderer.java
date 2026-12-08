@@ -12,6 +12,7 @@ import anightdazingzoroark.squirreltweaks.SquirrelTweaks;
 import anightdazingzoroark.squirreltweaks.server.blocks.RopeConnectorBlock;
 import anightdazingzoroark.squirreltweaks.server.ropes.RopeForce;
 import anightdazingzoroark.squirreltweaks.server.ropes.RopeSimulation;
+import anightdazingzoroark.squirreltweaks.server.ropes.RopeType;
 import anightdazingzoroark.squirreltweaks.server.tileentities.RopeConnectorTileEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
@@ -22,6 +23,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.EnumHandSide;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -35,6 +37,8 @@ import java.util.Map;
 import java.util.function.UnaryOperator;
 
 public class RopeRenderer implements IGeoRenderer<AnimatedBlockStateHolder> {
+    public static final ResourceLocation BWM_ROPE_TEXTURE = new ResourceLocation("betterwithmods", "textures/blocks/rope.png");
+
     private final AnimatedGeoModel<AnimatedBlockStateHolder> model = new AnimatedGeoModel<>() {
         @Override
         @NotNull
@@ -45,12 +49,18 @@ public class RopeRenderer implements IGeoRenderer<AnimatedBlockStateHolder> {
         @Override
         @NotNull
         public String getModelIdentifier(@NotNull AnimatedBlockStateHolder holder) {
+            if (RopeType.fromTileEntity(holder.getTileEntity()) == RopeType.BWM_HEMP) {
+                return "geometry.bwm_rope";
+            }
             return "geometry.rope";
         }
 
         @Override
         @NotNull
         public String getTextureLocation(@NotNull AnimatedBlockStateHolder holder) {
+            if (RopeType.fromTileEntity(holder.getTileEntity()) == RopeType.BWM_HEMP) {
+                return "blocks/rope.png";
+            }
             return "items/rope_world.png";
         }
     };
@@ -59,6 +69,15 @@ public class RopeRenderer implements IGeoRenderer<AnimatedBlockStateHolder> {
     @NotNull
     public AnimatedGeoModel<AnimatedBlockStateHolder> getGeoModelProvider() {
         return this.model;
+    }
+
+    @Override
+    @NotNull
+    public ResourceLocation getTextureLocation(@NotNull AnimatedBlockStateHolder holder) {
+        if (RopeType.fromTileEntity(holder.getTileEntity()) == RopeType.BWM_HEMP) {
+            return BWM_ROPE_TEXTURE;
+        }
+        return IGeoRenderer.super.getTextureLocation(holder);
     }
 
     @Override
@@ -172,19 +191,30 @@ public class RopeRenderer implements IGeoRenderer<AnimatedBlockStateHolder> {
         //keep a fixed amount of texture attached to the rope as its shape and stretch change
         double textureScale = ropeLength / curveLength;
 
-        //preserve each face's UV origin and change per block along the model's Z axis
+        //preserve each face's UV origin and change per block along the model's lengthwise axis
         Map<GeoVertex, float[]> textureCoordinates = new IdentityHashMap<>();
         for (GeoBone bone : model.getAllBones().values()) {
             for (GeoCube cube : bone.childCubes) {
+                boolean vertical = cube.getSize().y > cube.getSize().z;
                 for (GeoQuad quad : cube.getGeoQuads()) {
-                    if (quad.getNormal().getZ() != 0) continue;
+                    int alongNormal = vertical ? quad.getNormal().getY() : quad.getNormal().getZ();
+                    if (alongNormal != 0) continue;
                     GeoVertex first = quad.geoVertices()[0];
                     for (GeoVertex along : quad.geoVertices()) {
-                        if (along.position.x != first.position.x || along.position.y != first.position.y || along.position.z == first.position.z) continue;
-                        float uPerBlock = (along.textureU - first.textureU) / (along.position.z - first.position.z);
-                        float vPerBlock = (along.textureV - first.textureV) / (along.position.z - first.position.z);
+                        float span;
+                        if (vertical) {
+                            if (along.position.x != first.position.x || along.position.z != first.position.z || along.position.y == first.position.y) continue;
+                            span = along.position.y - first.position.y;
+                        }
+                        else {
+                            if (along.position.x != first.position.x || along.position.y != first.position.y || along.position.z == first.position.z) continue;
+                            span = along.position.z - first.position.z;
+                        }
+                        float uPerBlock = (along.textureU - first.textureU) / span;
+                        float vPerBlock = (along.textureV - first.textureV) / span;
                         for (GeoVertex vertex : quad.geoVertices()) {
-                            textureCoordinates.put(vertex, new float[]{vertex.textureU, vertex.textureV, uPerBlock, vPerBlock});
+                            float coord = vertical ? vertex.position.y - 1.5F / 16 : vertex.position.z;
+                            textureCoordinates.put(vertex, new float[]{vertex.textureU, vertex.textureV, uPerBlock, vPerBlock, coord});
                         }
                         break;
                     }
@@ -225,9 +255,9 @@ public class RopeRenderer implements IGeoRenderer<AnimatedBlockStateHolder> {
                 for (Map.Entry<GeoVertex, float[]> entry : textureCoordinates.entrySet()) {
                     GeoVertex vertex = entry.getKey();
                     float[] uv = entry.getValue();
-                    float zShift = (float) (textureStart + (vertex.position.z + 0.5) * textureSpan - vertex.position.z - 0.5);
-                    vertex.textureU = uv[0] + uv[2] * zShift;
-                    vertex.textureV = uv[1] + uv[3] * zShift;
+                    float shift = (float) (textureStart + (uv[4] + 0.5) * textureSpan - uv[4] - 0.5);
+                    vertex.textureU = uv[0] + uv[2] * shift;
+                    vertex.textureV = uv[1] + uv[3] * shift;
                 }
                 Vec3d midpoint = a.add(direction.scale((spanStart - textureDistance + textureSpan / 2) / segmentTextureLength));
                 MATRIX_STACK.push();

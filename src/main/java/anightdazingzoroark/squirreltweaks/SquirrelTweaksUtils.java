@@ -42,9 +42,15 @@ public class SquirrelTweaksUtils {
 
     public static boolean isCompatibleRope(@NotNull ItemStack stack) {
         if (!SquirrelTweaksConfig.modules.ropes || stack.isEmpty()) return false;
-        if (SquirrelTweaksConfig.ropes.betterWithModsCompat && Loader.isModLoaded("betterwithmods")) {
-            return Block.getBlockFromItem(stack.getItem()) == BWMBlocks.ROPE;
-        }
+        if (isBWMHempRope(stack)) return true;
         return stack.getItem() == SquirrelTweaksItems.ROPE;
+    }
+
+    public static boolean isBWMHempRope(@NotNull ItemStack stack) {
+        return SquirrelTweaksConfig.modules.ropes
+            && SquirrelTweaksConfig.ropes.betterWithModsCompat
+            && Loader.isModLoaded("betterwithmods")
+            && !stack.isEmpty()
+            && Block.getBlockFromItem(stack.getItem()) == BWMBlocks.ROPE;
     }
 }

@@ -7,7 +7,7 @@ import anightdazingzoroark.riftlib.model.AnimatedGeoModel;
 import anightdazingzoroark.riftlib.renderers.geo.GeoBlockRenderer;
 import anightdazingzoroark.squirreltweaks.SquirrelTweaks;
 import anightdazingzoroark.squirreltweaks.server.blocks.RopeConnectorBlock;
-import anightdazingzoroark.squirreltweaks.server.tileentities.RopeConnectorTileEntity;
+import anightdazingzoroark.squirreltweaks.server.ropes.RopeType;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.client.Minecraft;
@@ -60,7 +60,8 @@ public class RopeConnectorRenderer extends GeoBlockRenderer<AnimatedBlockStateHo
 
     @Override
     public void render(@NotNull GeoModel model, @NotNull AnimatedBlockStateHolder holder, float partialTicks, float red, float green, float blue, float alpha) {
-        model.getAllBones().get("knot").setHidden(!(holder.getTileEntity() instanceof RopeConnectorTileEntity connector && !connector.getRope().isEmpty()));
+        RopeType ropeType = RopeType.fromTileEntity(holder.getTileEntity());
+        model.getAllBones().get("knot").setHidden(ropeType != RopeType.DEFAULT);
         this.ropeRenderer.render(this.ropeRenderer.getGeoModelProvider().getModel(holder), holder, partialTicks, red, green, blue, alpha);
 
         GlStateManager.pushMatrix();
@@ -71,6 +72,14 @@ public class RopeConnectorRenderer extends GeoBlockRenderer<AnimatedBlockStateHo
         }
         Minecraft.getMinecraft().getTextureManager().bindTexture(this.getTextureLocation(holder));
         super.render(model, holder, partialTicks, red, green, blue, alpha);
+        if (ropeType == RopeType.BWM_HEMP) {
+            GlStateManager.disableCull();
+            GlStateManager.enableRescaleNormal();
+            Minecraft.getMinecraft().getTextureManager().bindTexture(this.ropeRenderer.getTextureLocation(holder));
+            this.renderModel(this.ropeRenderer.getGeoModelProvider().getModel("geometry.bwm_rope_knot"), red, green, blue, alpha);
+            GlStateManager.disableRescaleNormal();
+            GlStateManager.enableCull();
+        }
         GlStateManager.popMatrix();
     }
 }

@@ -11,6 +11,7 @@ import anightdazingzoroark.squirreltweaks.server.blocks.RopeConnectorBlock;
 import anightdazingzoroark.squirreltweaks.server.items.SquirrelTweaksItems;
 import anightdazingzoroark.squirreltweaks.server.ropes.RopeForce;
 import anightdazingzoroark.squirreltweaks.server.ropes.RopeSimulation;
+import anightdazingzoroark.squirreltweaks.server.ropes.RopeType;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
@@ -267,6 +268,7 @@ public class RopeConnectorTileEntity extends RiftTileEntity implements ITickable
             mirror.setUniqueId("Link", connection.getUniqueId("Link"));
             mirror.setLong("Target", held.pos.toLong());
             mirror.setDouble("Length", connection.getDouble("Length"));
+            mirror.setByte("Type", connection.getByte("Type"));
             this.setRope(mirror);
             this.world.playSound(null, this.pos, SoundEvents.BLOCK_CLOTH_PLACE, SoundCategory.BLOCKS, 1f, 1f);
             player.getEntityData().removeTag(HELD_ROPE);
@@ -329,6 +331,8 @@ public class RopeConnectorTileEntity extends RiftTileEntity implements ITickable
         connection.setUniqueId("Holder", player.getUniqueID());
         connection.setBoolean("Owner", true);
         connection.setDouble("Length", 3);
+        RopeType ropeType = !ropeItem && SquirrelTweaksUtils.isBWMHempRope(stack) ? RopeType.BWM_HEMP : RopeType.DEFAULT;
+        connection.setByte("Type", (byte) ropeType.ordinal());
         ItemStack refund = stack.copy();
         refund.setCount(1);
         NBTTagList refunds = new NBTTagList();
