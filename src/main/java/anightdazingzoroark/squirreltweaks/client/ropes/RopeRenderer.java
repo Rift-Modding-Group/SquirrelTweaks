@@ -185,11 +185,21 @@ public class RopeRenderer implements IGeoRenderer<AnimatedBlockStateHolder> {
                 curve[point] = origin.add(delta.scale(t)).add(down.scale(4 * t * (1 - t)));
             }
         }
+        renderCurve(this, model, this.getTextureLocation(holder), curve, ropeLength, false, red, green, blue, alpha);
+    }
+
+    public static void renderCurve(
+        @NotNull IGeoRenderer<?> renderer, @NotNull GeoModel model, @NotNull ResourceLocation texture,
+        @NotNull Vec3d[] curve, double ropeLength, boolean lockVerticalTwist,
+        float red, float green, float blue, float alpha
+    ) {
+        if (curve.length < 2) return;
         double curveLength = 0;
         for (int point = 1; point < curve.length; point++) curveLength += curve[point].distanceTo(curve[point - 1]);
+        if (curveLength < 0.000001) return;
 
         //keep a fixed amount of texture attached to the rope as its shape and stretch change
-        double textureScale = ropeLength / curveLength;
+        double textureScale = Math.max(0.0001, ropeLength / curveLength);
 
         //preserve each face's UV origin and change per block along the model's lengthwise axis
         Map<GeoVertex, float[]> textureCoordinates = new IdentityHashMap<>();
@@ -223,7 +233,7 @@ public class RopeRenderer implements IGeoRenderer<AnimatedBlockStateHolder> {
         }
 
         GlStateManager.pushMatrix();
-        Minecraft.getMinecraft().getTextureManager().bindTexture(this.getTextureLocation(holder));
+        Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
         GlStateManager.disableCull();
         GlStateManager.disableLighting();
         GlStateManager.enableRescaleNormal();
@@ -260,13 +270,19 @@ public class RopeRenderer implements IGeoRenderer<AnimatedBlockStateHolder> {
                     vertex.textureV = uv[1] + uv[3] * shift;
                 }
                 Vec3d midpoint = a.add(direction.scale((spanStart - textureDistance + textureSpan / 2) / segmentTextureLength));
+                double horizontal = Math.hypot(direction.x, direction.z);
+                float yaw = horizontal < 0.000001 ? 0 : (float) Math.atan2(direction.x, direction.z);
+                float pitch = (float) -Math.atan2(direction.y, horizontal);
                 MATRIX_STACK.push();
                 MATRIX_STACK.translate((float) midpoint.x, (float) midpoint.y, (float) midpoint.z);
-                MATRIX_STACK.rotateY((float) Math.atan2(direction.x, direction.z));
-                MATRIX_STACK.rotateX((float) -Math.atan2(direction.y, Math.hypot(direction.x, direction.z)));
+                MATRIX_STACK.rotateY(yaw);
+                MATRIX_STACK.rotateX(pitch);
+                if (lockVerticalTwist) {
+                    MATRIX_STACK.rotateZ(yaw);
+                }
                 MATRIX_STACK.scale(1, 1, (float) spanLength);
                 MATRIX_STACK.translate(0, -1.5F / 16, 0);
-                for (GeoBone bone : bones) this.renderRecursively(buffer, bone, red, green, blue, alpha);
+                for (GeoBone bone : bones) renderer.renderRecursively(buffer, bone, red, green, blue, alpha);
                 MATRIX_STACK.pop();
             }
             textureDistance = segmentEnd;

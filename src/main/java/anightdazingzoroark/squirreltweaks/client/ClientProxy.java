@@ -1,7 +1,9 @@
 package anightdazingzoroark.squirreltweaks.client;
 
-import anightdazingzoroark.squirreltweaks.server.ServerProxy;
 import anightdazingzoroark.squirreltweaks.SquirrelTweaksConfig;
+import anightdazingzoroark.squirreltweaks.SquirrelTweaksUtils;
+import anightdazingzoroark.squirreltweaks.client.elevators.ElevatorClientEvents;
+import anightdazingzoroark.squirreltweaks.server.ServerProxy;
 import anightdazingzoroark.squirreltweaks.server.entities.CushionSeatEntity;
 import anightdazingzoroark.squirreltweaks.server.tileentities.OpticalSensorTileEntity;
 import net.minecraft.client.renderer.entity.Render;
@@ -28,6 +30,9 @@ public class ClientProxy extends ServerProxy {
         }
         if (SquirrelTweaksConfig.modules.opticalSensor) {
             ClientRegistry.bindTileEntitySpecialRenderer(OpticalSensorTileEntity.class, new OpticalSensorRenderer());
+        }
+        if (SquirrelTweaksUtils.isBetterBWMElevatorsEnabled()) {
+            MinecraftForge.EVENT_BUS.register(new ElevatorClientEvents());
         }
         MinecraftForge.EVENT_BUS.register(new ClientEvents());
     }

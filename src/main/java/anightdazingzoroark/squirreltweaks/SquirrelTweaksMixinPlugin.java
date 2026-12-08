@@ -29,6 +29,11 @@ public class SquirrelTweaksMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.startsWith("anightdazingzoroark.squirreltweaks.mixin.spartantwohandedexception.")) {
             return SquirrelTweaksConfig.modules.spartanTwoHandedException && Loader.isModLoaded("spartanweaponry");
         }
+        if (mixinClassName.startsWith("anightdazingzoroark.squirreltweaks.mixin.betterbwmelevators.")) {
+            return SquirrelTweaksConfig.modules.betterBWMElevators
+                && Loader.isModLoaded("betterwithmods")
+                && Loader.isModLoaded("valkyrienskies");
+        }
         return true;
     }
 

@@ -7,7 +7,9 @@
   "refmap": "squirreltweaks.refmap.json",
   "mixins": [
     "nopeacefulmode.MixinNPMCommandDifficulty",
-    "spartantwohandedexception.MixinWeaponPropertyTwoHanded"
+    "spartantwohandedexception.MixinWeaponPropertyTwoHanded",
+    "betterbwmelevators.MixinTileBasicInventory",
+    "betterbwmelevators.MixinTileEntityPulley"
   ],
   "client": [
     "nopeacefulmode.MixinNPMGuiOptions"

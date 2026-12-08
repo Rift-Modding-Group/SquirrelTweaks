@@ -53,4 +53,10 @@ public class SquirrelTweaksUtils {
             && !stack.isEmpty()
             && Block.getBlockFromItem(stack.getItem()) == BWMBlocks.ROPE;
     }
+
+    public static boolean isBetterBWMElevatorsEnabled() {
+        return SquirrelTweaksConfig.modules.betterBWMElevators
+            && Loader.isModLoaded("betterwithmods")
+            && Loader.isModLoaded("valkyrienskies");
+    }
 }

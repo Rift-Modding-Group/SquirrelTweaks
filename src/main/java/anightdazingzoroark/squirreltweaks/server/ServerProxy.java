@@ -2,8 +2,11 @@ package anightdazingzoroark.squirreltweaks.server;
 
 import anightdazingzoroark.squirreltweaks.SquirrelTweaks;
 import anightdazingzoroark.squirreltweaks.SquirrelTweaksConfig;
+import anightdazingzoroark.squirreltweaks.SquirrelTweaksUtils;
 import anightdazingzoroark.riftlib.model.AnimatedGeoModel;
 import anightdazingzoroark.squirreltweaks.server.blocks.SquirrelTweaksBlocks;
+import anightdazingzoroark.squirreltweaks.server.elevators.ElevatorEvents;
+import anightdazingzoroark.squirreltweaks.server.elevators.PulleyElevatorController;
 import anightdazingzoroark.squirreltweaks.server.entities.CushionSeatEntity;
 import anightdazingzoroark.squirreltweaks.server.entities.SquirrelTweaksEntities;
 import anightdazingzoroark.squirreltweaks.server.items.SquirrelTweaksItems;
@@ -60,6 +63,10 @@ public class ServerProxy {
         }
         if (SquirrelTweaksConfig.modules.opticalSensor) {
             GameRegistry.registerTileEntity(OpticalSensorTileEntity.class, new ResourceLocation(SquirrelTweaks.MODID, "optical_sensor"));
+        }
+        if (SquirrelTweaksUtils.isBetterBWMElevatorsEnabled()) {
+            PulleyElevatorController.registerCapability();
+            MinecraftForge.EVENT_BUS.register(new ElevatorEvents());
         }
     }
 }

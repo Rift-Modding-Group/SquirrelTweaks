@@ -91,6 +91,17 @@ public class SquirrelTweaksConfig {
         })
         @Config.RequiresMcRestart
         public boolean opticalSensor = true;
+
+        @Config.Name("Better BWM Elevators")
+        @Config.Comment({
+                "Enables the Better BWM Elevator Module.",
+                "Changes Better With Mod's Pulleys so that they can create ships, and",
+                "the elevators they create act like ships they can pull up and down",
+                "Requires a Minecraft restart and the mods Better With Mods/Better With Everything",
+                "and Rifted Valkyrium installed."
+        })
+        @Config.RequiresMcRestart
+        public boolean betterBWMElevators = true;
     }
 
     public static class SpartanTwoHandedException {
