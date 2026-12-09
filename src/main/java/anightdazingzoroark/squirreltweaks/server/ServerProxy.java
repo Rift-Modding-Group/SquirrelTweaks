@@ -72,6 +72,9 @@ public class ServerProxy {
             RiftedValkyriumAPI.setBlockMass(SquirrelTweaksBlocks.HEADLIGHT, BlockMass.LIGHT);
             RiftedValkyriumAPI.setBlockMass(SquirrelTweaksBlocks.HEADLIGHT_LIGHT, BlockMass.NEGLIGIBLE);
         }
+        if (SquirrelTweaksConfig.modules.clearviewGlass) {
+            RiftedValkyriumAPI.setBlockMass(SquirrelTweaksBlocks.CLEARVIEW_GLASS, BlockMass.LIGHT);
+        }
         if (SquirrelTweaksUtils.isBetterBWMElevatorsEnabled()) {
             PulleyElevatorController.registerCapability();
             MinecraftForge.EVENT_BUS.register(new ElevatorEvents());

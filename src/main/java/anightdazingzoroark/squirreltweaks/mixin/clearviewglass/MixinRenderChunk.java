@@ -1,0 +1,252 @@
+package anightdazingzoroark.squirreltweaks.mixin.clearviewglass;
+
+import anightdazingzoroark.squirreltweaks.SquirrelTweaksConfig;
+import anightdazingzoroark.squirreltweaks.client.clearview.ClearviewFluidFaceFilter;
+import anightdazingzoroark.squirreltweaks.client.clearview.ClearviewGlassRenderer;
+import anightdazingzoroark.squirreltweaks.client.clearview.ClearviewPassState;
+import anightdazingzoroark.squirreltweaks.client.clearview.ClearviewRenderLayer;
+import anightdazingzoroark.squirreltweaks.server.blocks.SquirrelTweaksBlocks;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockLiquid;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.renderer.BlockRendererDispatcher;
+import net.minecraft.client.renderer.BufferBuilder;
+import net.minecraft.client.renderer.chunk.ChunkCompileTaskGenerator;
+import net.minecraft.client.renderer.chunk.CompiledChunk;
+import net.minecraft.client.renderer.chunk.RenderChunk;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.util.BlockRenderLayer;
+import net.minecraft.util.EnumBlockRenderType;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
+import net.minecraftforge.client.ForgeHooksClient;
+import org.jetbrains.annotations.NotNull;
+import org.lwjgl.opengl.GL11;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/**
+ * Diverts liquid geometry into Clearview chunk buffers, emits Clearview Glass
+ * mask geometry, and manages chunk buffer sorting and cleanup.
+ */
+@Mixin(RenderChunk.class)
+public class MixinRenderChunk {
+    @WrapOperation(
+        method = "rebuildChunk",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/block/Block;canRenderInLayer(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/util/BlockRenderLayer;)Z",
+            remap = false
+        )
+    )
+    private boolean squirrelTweaks$divertLiquidsAndEmitMask(
+        @NotNull Block block,
+        @NotNull IBlockState state,
+        @NotNull BlockRenderLayer layer,
+        @NotNull Operation<Boolean> original,
+        float x,
+        float y,
+        float z,
+        @NotNull ChunkCompileTaskGenerator generator,
+        @Local @NotNull CompiledChunk compiledChunk,
+        @Local @NotNull boolean[] usedLayers,
+        @Local @NotNull BlockPos.MutableBlockPos mutablePos,
+        @Local @NotNull BlockRendererDispatcher blockRendererDispatcher
+    ) {
+        boolean canRender = original.call(block, state, layer);
+        if (!canRender) return false;
+
+        RenderChunk thisChunk = (RenderChunk) (Object) this;
+        ClearviewPassState clearviewState = ClearviewPassState.get(thisChunk.getWorld());
+        if (clearviewState == null) return true;
+
+        if (ClearviewGlassRenderer.isLiquid(state)) {
+            if (block.getDefaultState().getRenderType() != EnumBlockRenderType.INVISIBLE) {
+                boolean openTopSurface = ClearviewGlassRenderer.isOpenLiquidSurface(state, thisChunk.worldView, mutablePos);
+                if (openTopSurface && !ClearviewGlassRenderer.hasNonTopLiquidFace(state, thisChunk.worldView, mutablePos)) {
+                    return true;
+                }
+                ClearviewRenderLayer clearviewLayer;
+                if (layer == BlockRenderLayer.TRANSLUCENT) {
+                    clearviewLayer = ClearviewRenderLayer.TRANSLUCENT_LIQUID;
+                }
+                else {
+                    clearviewLayer = ClearviewRenderLayer.OPAQUE_LIQUID;
+                }
+                ClearviewPassState.CompiledChunkData compiledData = clearviewState.getOrCreateCompiledData(compiledChunk);
+                BufferBuilder liquidBuffer = clearviewState.getClearviewBuffer(generator.getRegionRenderCacheBuilder(), clearviewLayer);
+                if (!compiledData.isLayerStarted(clearviewLayer)) {
+                    compiledData.setLayerStarted(clearviewLayer);
+                    thisChunk.preRenderBlocks(liquidBuffer, thisChunk.position);
+                }
+                boolean splitOpenTop = openTopSurface && block instanceof BlockLiquid;
+                IBlockAccess hiddenView;
+                if (splitOpenTop) {
+                    hiddenView = new ClearviewFluidFaceFilter(thisChunk.worldView, false);
+                }
+                else {
+                    hiddenView = thisChunk.worldView;
+                }
+                ForgeHooksClient.setRenderLayer(layer);
+                boolean rendered = blockRendererDispatcher.renderBlock(state, mutablePos, hiddenView, liquidBuffer);
+                if (rendered) {
+                    compiledChunk.empty = false;
+                    compiledData.setLayerUsed(clearviewLayer);
+                }
+                if (splitOpenTop) {
+                    BufferBuilder vanillaBuffer = generator.getRegionRenderCacheBuilder().getWorldRendererByLayerId(layer.ordinal());
+                    if (!compiledChunk.isLayerStarted(layer)) {
+                        compiledChunk.setLayerStarted(layer);
+                        thisChunk.preRenderBlocks(vanillaBuffer, thisChunk.position);
+                    }
+                    usedLayers[layer.ordinal()] |= blockRendererDispatcher.renderBlock(
+                        state,
+                        mutablePos,
+                        new ClearviewFluidFaceFilter(thisChunk.worldView, true),
+                        vanillaBuffer
+                    );
+                }
+                ForgeHooksClient.setRenderLayer(null);
+            }
+            return false;
+        }
+
+        if (block == SquirrelTweaksBlocks.CLEARVIEW_GLASS && layer == BlockRenderLayer.CUTOUT) {
+            ClearviewPassState.CompiledChunkData compiledData = clearviewState.getOrCreateCompiledData(compiledChunk);
+            BufferBuilder maskBuffer = clearviewState.getClearviewBuffer(
+                generator.getRegionRenderCacheBuilder(),
+                ClearviewRenderLayer.CLEARVIEW_MASK
+            );
+            if (!compiledData.isLayerStarted(ClearviewRenderLayer.CLEARVIEW_MASK)) {
+                compiledData.setLayerStarted(ClearviewRenderLayer.CLEARVIEW_MASK);
+                maskBuffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION);
+                maskBuffer.setTranslation(-thisChunk.position.getX(), -thisChunk.position.getY(), -thisChunk.position.getZ());
+            }
+            if (ClearviewGlassRenderer.emitBlockMaskFaces(
+                state,
+                thisChunk.worldView,
+                mutablePos,
+                maskBuffer,
+                mutablePos.getX(),
+                mutablePos.getY(),
+                mutablePos.getZ()
+            )) {
+                compiledChunk.empty = false;
+                compiledData.setLayerUsed(ClearviewRenderLayer.CLEARVIEW_MASK);
+            }
+
+            if (SquirrelTweaksConfig.clearviewGlass.underwaterVision) {
+                if (ClearviewGlassRenderer.getWorldGlassWaterFaceMask(state, thisChunk.worldView, mutablePos) != 0) {
+                    BufferBuilder waterMaskBuffer = clearviewState.getClearviewBuffer(
+                        generator.getRegionRenderCacheBuilder(),
+                        ClearviewRenderLayer.CLEARVIEW_WATER_MASK
+                    );
+                    if (!compiledData.isLayerStarted(ClearviewRenderLayer.CLEARVIEW_WATER_MASK)) {
+                        compiledData.setLayerStarted(ClearviewRenderLayer.CLEARVIEW_WATER_MASK);
+                        waterMaskBuffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION);
+                        waterMaskBuffer.setTranslation(-thisChunk.position.getX(), -thisChunk.position.getY(), -thisChunk.position.getZ());
+                    }
+                    if (ClearviewGlassRenderer.emitWorldGlassWaterMaskFaces(
+                        state,
+                        thisChunk.worldView,
+                        mutablePos,
+                        waterMaskBuffer,
+                        mutablePos.getX(),
+                        mutablePos.getY(),
+                        mutablePos.getZ()
+                    )) {
+                        compiledChunk.empty = false;
+                        compiledData.setLayerUsed(ClearviewRenderLayer.CLEARVIEW_WATER_MASK);
+                    }
+                }
+            }
+        }
+
+        return true;
+    }
+
+    @Inject(
+        method = "rebuildChunk",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/chunk/CompiledChunk;setVisibility(Lnet/minecraft/client/renderer/chunk/SetVisibility;)V"
+        )
+    )
+    private void squirrelTweaks$finishClearviewBuffers(
+        float x,
+        float y,
+        float z,
+        @NotNull ChunkCompileTaskGenerator generator,
+        @NotNull CallbackInfo ci,
+        @Local @NotNull CompiledChunk compiledChunk
+    ) {
+        RenderChunk thisChunk = (RenderChunk) (Object) this;
+        ClearviewPassState clearviewState = ClearviewPassState.get(thisChunk.getWorld());
+        if (clearviewState == null) return;
+        ClearviewPassState.CompiledChunkData compiledData = clearviewState.getCompiledData(compiledChunk);
+        if (compiledData == null || compiledData.startedMask == 0) return;
+
+        for (ClearviewRenderLayer layer : ClearviewRenderLayer.values()) {
+            if (!compiledData.isLayerStarted(layer)) continue;
+            BufferBuilder buffer = clearviewState.getClearviewBuffer(generator.getRegionRenderCacheBuilder(), layer);
+            if (layer == ClearviewRenderLayer.TRANSLUCENT_LIQUID && !compiledData.isLayerEmpty(layer)) {
+                buffer.sortVertexData(x, y, z);
+                compiledData.translucentLiquidState = buffer.getVertexState();
+            }
+            buffer.finishDrawing();
+        }
+    }
+
+    @Inject(method = "resortTransparency", at = @At("RETURN"))
+    private void squirrelTweaks$resortTranslucentLiquids(
+        float x,
+        float y,
+        float z,
+        @NotNull ChunkCompileTaskGenerator generator,
+        @NotNull CallbackInfo ci
+    ) {
+        RenderChunk thisChunk = (RenderChunk) (Object) this;
+        ClearviewPassState clearviewState = ClearviewPassState.get(thisChunk.getWorld());
+        if (clearviewState == null) return;
+        CompiledChunk compiledChunk = generator.getCompiledChunk();
+        ClearviewPassState.CompiledChunkData compiledData = clearviewState.getCompiledData(compiledChunk);
+        if (compiledData != null
+            && compiledData.translucentLiquidState != null
+            && !compiledData.isLayerEmpty(ClearviewRenderLayer.TRANSLUCENT_LIQUID)) {
+            BufferBuilder buffer = clearviewState.getClearviewBuffer(
+                generator.getRegionRenderCacheBuilder(),
+                ClearviewRenderLayer.TRANSLUCENT_LIQUID
+            );
+            thisChunk.preRenderBlocks(buffer, thisChunk.position);
+            buffer.setVertexState(compiledData.translucentLiquidState);
+            buffer.sortVertexData(x, y, z);
+            compiledData.translucentLiquidState = buffer.getVertexState();
+            buffer.finishDrawing();
+        }
+    }
+
+    @Inject(method = "setCompiledChunk", at = @At("HEAD"))
+    private void squirrelTweaks$releasePreviousCompiledChunk(@NotNull CompiledChunk compiledChunkIn, @NotNull CallbackInfo ci) {
+        RenderChunk thisChunk = (RenderChunk) (Object) this;
+        ClearviewPassState clearviewState = ClearviewPassState.get(thisChunk.getWorld());
+        if (clearviewState == null) return;
+        CompiledChunk previous = thisChunk.getCompiledChunk();
+        if (previous != null && previous != CompiledChunk.DUMMY && previous != compiledChunkIn) {
+            clearviewState.compiledChunks.remove(previous);
+        }
+    }
+
+    @Inject(method = "deleteGlResources", at = @At("HEAD"))
+    private void squirrelTweaks$deleteClearviewGlResources(@NotNull CallbackInfo ci) {
+        RenderChunk thisChunk = (RenderChunk) (Object) this;
+        ClearviewPassState clearviewState = ClearviewPassState.get(thisChunk.getWorld());
+        if (clearviewState != null) {
+            clearviewState.deleteChunkBuffers(thisChunk);
+        }
+    }
+}

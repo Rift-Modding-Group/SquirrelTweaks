@@ -12,7 +12,13 @@
     "betterbwmelevators.MixinTileEntityPulley"
   ],
   "client": [
-    "nopeacefulmode.MixinNPMGuiOptions"
+    "nopeacefulmode.MixinNPMGuiOptions",
+    "clearviewglass.MixinBlockFluidRenderer",
+    "clearviewglass.MixinRenderChunk",
+    "clearviewglass.MixinChunkRenderWorker",
+    "clearviewglass.MixinRenderGlobal",
+    "clearviewglass.MixinEntityRenderer",
+    "clearviewglass.MixinTessellator"
   ],
   "server": [],
   "injectors": {

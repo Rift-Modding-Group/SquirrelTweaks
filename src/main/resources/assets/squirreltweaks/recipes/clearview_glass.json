@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "conditions": [
+    {
+      "type": "minecraft:item_exists",
+      "item": "squirreltweaks:clearview_glass"
+    }
+  ],
+  "pattern": [
+    "QGQ",
+    "GQG",
+    "QGQ"
+  ],
+  "key": {
+    "Q": {
+      "item": "minecraft:quartz"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    }
+  },
+  "result": {
+    "item": "squirreltweaks:clearview_glass",
+    "count": 4
+  }
+}

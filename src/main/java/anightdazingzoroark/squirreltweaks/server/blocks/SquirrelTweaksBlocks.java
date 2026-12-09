@@ -21,6 +21,7 @@ public class SquirrelTweaksBlocks {
     public static Block OPTICAL_SENSOR;
     public static Block HEADLIGHT;
     public static Block HEADLIGHT_LIGHT;
+    public static Block CLEARVIEW_GLASS;
 
     public static void registerBlocks() {
         if (SquirrelTweaksConfig.modules.fluidDrain) {
@@ -46,6 +47,9 @@ public class SquirrelTweaksBlocks {
         if (SquirrelTweaksConfig.modules.headlight) {
             HEADLIGHT = registerBlock(new HeadlightBlock(), "headlight", true, true);
             HEADLIGHT_LIGHT = registerBlock(new HeadlightLightBlock(), "headlight_light", false, false);
+        }
+        if (SquirrelTweaksConfig.modules.clearviewGlass) {
+            CLEARVIEW_GLASS = registerBlock(new ClearviewGlassBlock(), "clearview_glass", true, true);
         }
     }
 

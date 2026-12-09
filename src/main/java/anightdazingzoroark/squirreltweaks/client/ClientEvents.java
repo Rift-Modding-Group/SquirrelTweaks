@@ -12,6 +12,7 @@ import anightdazingzoroark.squirreltweaks.SquirrelTweaks;
 import anightdazingzoroark.squirreltweaks.SquirrelTweaksConfig;
 import anightdazingzoroark.riftlib.renderers.geo.GeoBlockRenderer;
 import anightdazingzoroark.riftlib.renderers.geo.GeoItemRenderer;
+import anightdazingzoroark.squirreltweaks.client.clearview.ClearviewPassState;
 import anightdazingzoroark.squirreltweaks.client.ropes.RopeConnectorRenderer;
 import anightdazingzoroark.squirreltweaks.server.blocks.FluidDrainBlock;
 import anightdazingzoroark.squirreltweaks.server.blocks.OpticalSensorBlock;
@@ -23,21 +24,78 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.inventory.GuiContainerCreative;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.client.renderer.block.statemap.StateMap;
+import net.minecraft.client.shader.Framebuffer;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.item.EnumDyeColor;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.World;
 import net.minecraftforge.client.event.GuiContainerEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.model.ModelLoader;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ICapabilityProvider;
+import net.minecraftforge.event.AttachCapabilitiesEvent;
+import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 @SideOnly(Side.CLIENT)
 public class ClientEvents {
+    public static final ResourceLocation CLEARVIEW_PASS_STATE_CAPABILITY_KEY = new ResourceLocation(
+        SquirrelTweaks.MODID,
+        "clearview_pass_state"
+    );
+
+    @SubscribeEvent
+    public void onAttachWorldCapabilities(@NotNull AttachCapabilitiesEvent<World> event) {
+        if (!SquirrelTweaksConfig.modules.clearviewGlass || !event.getObject().isRemote) return;
+        ClearviewPassState state = new ClearviewPassState();
+        event.addCapability(CLEARVIEW_PASS_STATE_CAPABILITY_KEY, new ICapabilityProvider() {
+            @Override
+            public boolean hasCapability(@NotNull Capability<?> capability, @Nullable EnumFacing facing) {
+                return capability == ClearviewPassState.CAPABILITY;
+            }
+
+            @Override
+            @Nullable
+            public <T> T getCapability(@NotNull Capability<T> capability, @Nullable EnumFacing facing) {
+                Capability<ClearviewPassState> clearviewCapability = ClearviewPassState.CAPABILITY;
+                if (capability == clearviewCapability) {
+                    return clearviewCapability.cast(state);
+                }
+                return null;
+            }
+        });
+    }
+
+    @SubscribeEvent
+    public void onRenderTick(@NotNull TickEvent.RenderTickEvent event) {
+        if (event.phase != TickEvent.Phase.START || !SquirrelTweaksConfig.modules.clearviewGlass) return;
+        if (OpenGlHelper.isFramebufferEnabled()) {
+            Framebuffer framebuffer = Minecraft.getMinecraft().getFramebuffer();
+            if (!framebuffer.isStencilEnabled()) {
+                framebuffer.enableStencil();
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public void onWorldUnload(@NotNull WorldEvent.Unload event) {
+        if (!event.getWorld().isRemote || !SquirrelTweaksConfig.modules.clearviewGlass) return;
+        ClearviewPassState state = ClearviewPassState.get(event.getWorld());
+        if (state != null) {
+            state.clearWorldState();
+        }
+    }
+
     @SubscribeEvent
     public void onDrawForeground(@NotNull GuiContainerEvent.DrawForeground event) {
         if (!(event.getGuiContainer() instanceof GuiContainerCreative gui)) return;
@@ -201,6 +259,13 @@ public class ClientEvents {
             ModelLoader.setCustomModelResourceLocation(
                 SquirrelTweaksItems.getBlockItem(SquirrelTweaksBlocks.HEADLIGHT),
                 0, new ModelResourceLocation(SquirrelTweaks.MODID + ":headlight", "inventory")
+            );
+        }
+
+        if (SquirrelTweaksConfig.modules.clearviewGlass) {
+            ModelLoader.setCustomModelResourceLocation(
+                SquirrelTweaksItems.getBlockItem(SquirrelTweaksBlocks.CLEARVIEW_GLASS),
+                0, new ModelResourceLocation(SquirrelTweaks.MODID + ":clearview_glass", "inventory")
             );
         }
     }

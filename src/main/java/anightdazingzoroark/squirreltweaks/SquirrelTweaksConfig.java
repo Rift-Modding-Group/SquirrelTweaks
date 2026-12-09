@@ -27,6 +27,9 @@ public class SquirrelTweaksConfig {
     @Config.Name("Headlight")
     public static Headlight headlight = new Headlight();
 
+    @Config.Name("Clearview Glass")
+    public static ClearviewGlass clearviewGlass = new ClearviewGlass();
+
     public static class Modules {
         @Config.Name("No Peaceful Mode")
         @Config.Comment({
@@ -115,6 +118,16 @@ public class SquirrelTweaksConfig {
         })
         @Config.RequiresMcRestart
         public boolean headlight = true;
+
+        @Config.Name("Clearview Glass")
+        @Config.Comment({
+                "Enables the Clearview Glass Module.",
+                "Adds Clearview Glass, a special variant of the glass block that",
+                "allows seeing completely through liquids.",
+                "Requires a Minecraft restart."
+        })
+        @Config.RequiresMcRestart
+        public boolean clearviewGlass = true;
     }
 
     public static class SpartanTwoHandedException {
@@ -237,5 +250,25 @@ public class SquirrelTweaksConfig {
         })
         @Config.RequiresMcRestart
         public int[] headlightRange = {4, 8};
+
+        @Config.Name("Headlight Ray Width")
+        @Config.Comment({
+                "The width of the light rays created by the Headlight.",
+                "Even values will be rounded up to the nearest odd value.",
+                "Requires a Minecraft restart."
+        })
+        @Config.RangeInt(min = 1)
+        @Config.RequiresMcRestart
+        public int headlightRayWidth = 1;
+    }
+
+    public static class ClearviewGlass {
+        @Config.Name("Clearview Glass Underwater Vision")
+        @Config.Comment({
+                "Allows Clearview Glass to act like Night Vision + Water Breathing when viewing into water.",
+                "Requires a Minecraft restart."
+        })
+        @Config.RequiresMcRestart
+        public boolean underwaterVision = false;
     }
 }
