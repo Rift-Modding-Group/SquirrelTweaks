@@ -1,5 +1,6 @@
 package anightdazingzoroark.squirreltweaks;
 
+import anightdazingzoroark.squirreltweaks.server.blocks.HeadlightBlock;
 import net.minecraftforge.common.config.Config;
 
 @Config(modid = SquirrelTweaks.MODID)
@@ -22,6 +23,9 @@ public class SquirrelTweaksConfig {
 
     @Config.Name("Optical Sensor Module")
     public static OpticalSensor opticalSensor = new OpticalSensor();
+
+    @Config.Name("Headlight")
+    public static Headlight headlight = new Headlight();
 
     public static class Modules {
         @Config.Name("No Peaceful Mode")
@@ -102,6 +106,15 @@ public class SquirrelTweaksConfig {
         })
         @Config.RequiresMcRestart
         public boolean betterBWMElevators = true;
+
+        @Config.Name("Headlight")
+        @Config.Comment({
+                "Enables the Headlight Module.",
+                "Adds the Headlight, a block that shines a beam of light at where it's pointed at.",
+                "Requires a Minecraft restart."
+        })
+        @Config.RequiresMcRestart
+        public boolean headlight = true;
     }
 
     public static class SpartanTwoHandedException {
@@ -202,5 +215,27 @@ public class SquirrelTweaksConfig {
         @Config.RangeInt(min = 1)
         @Config.RequiresMcRestart
         public int[] detectionRange = {1, 6};
+    }
+
+    public static class Headlight {
+        @Config.Name("Headlight Lighting Behavior")
+        @Config.Comment({
+                "Set the behavior of Headlights. Supported values:",
+                "REDSTONE: needs redstone to activate.",
+                "REDSTONE_INVERTED: always active unless given redstone.",
+                "ALWAYS: always active.",
+                "Requires a Minecraft restart."
+        })
+        @Config.RequiresMcRestart
+        public HeadlightBlock.LightingBehavior lightingBehavior = HeadlightBlock.LightingBehavior.REDSTONE;
+
+        @Config.Name("Headlight Lighting Range")
+        @Config.Comment({
+                "How far the light created by the Headlight will reach.",
+                "First param sets the minimum length, second sets the maximum length.",
+                "Requires a Minecraft restart."
+        })
+        @Config.RequiresMcRestart
+        public int[] headlightRange = {4, 8};
     }
 }

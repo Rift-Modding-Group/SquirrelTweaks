@@ -43,7 +43,7 @@ public class PulleyElevatorController {
 
     public static final String NBT_TAG = "SquirrelTweaksElevator";
     public static final double ANCHOR_TOP_HEIGHT = 0.375;
-    public static final double MIN_ROPE_LENGTH = 1.0 - ANCHOR_TOP_HEIGHT;
+    public static final double MIN_ROPE_LENGTH = 1 - ANCHOR_TOP_HEIGHT;
     public static final double REEL_SPEED_PER_TICK = 0.12;
     public static final double REEL_SPEED_PER_SECOND = REEL_SPEED_PER_TICK * 20.0;
     public static final double SLACK_STOP_MARGIN = 0.5;

@@ -10,6 +10,8 @@ import anightdazingzoroark.squirreltweaks.server.elevators.PulleyElevatorControl
 import anightdazingzoroark.squirreltweaks.server.entities.CushionSeatEntity;
 import anightdazingzoroark.squirreltweaks.server.entities.SquirrelTweaksEntities;
 import anightdazingzoroark.squirreltweaks.server.items.SquirrelTweaksItems;
+import anightdazingzoroark.squirreltweaks.server.tileentities.HeadlightLightTileEntity;
+import anightdazingzoroark.squirreltweaks.server.tileentities.HeadlightTileEntity;
 import anightdazingzoroark.squirreltweaks.server.tileentities.OpticalSensorTileEntity;
 import anightdazingzoroark.squirreltweaks.server.tileentities.RopeConnectorTileEntity;
 import anightdazingzoroark.squirreltweaks.server.ropes.RopeEvents;
@@ -63,6 +65,12 @@ public class ServerProxy {
         }
         if (SquirrelTweaksConfig.modules.opticalSensor) {
             GameRegistry.registerTileEntity(OpticalSensorTileEntity.class, new ResourceLocation(SquirrelTweaks.MODID, "optical_sensor"));
+        }
+        if (SquirrelTweaksConfig.modules.headlight) {
+            GameRegistry.registerTileEntity(HeadlightTileEntity.class, new ResourceLocation(SquirrelTweaks.MODID, "headlight"));
+            GameRegistry.registerTileEntity(HeadlightLightTileEntity.class, new ResourceLocation(SquirrelTweaks.MODID, "headlight_light"));
+            RiftedValkyriumAPI.setBlockMass(SquirrelTweaksBlocks.HEADLIGHT, BlockMass.LIGHT);
+            RiftedValkyriumAPI.setBlockMass(SquirrelTweaksBlocks.HEADLIGHT_LIGHT, BlockMass.NEGLIGIBLE);
         }
         if (SquirrelTweaksUtils.isBetterBWMElevatorsEnabled()) {
             PulleyElevatorController.registerCapability();

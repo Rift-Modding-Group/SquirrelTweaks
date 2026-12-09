@@ -19,6 +19,8 @@ public class SquirrelTweaksBlocks {
     public static Block CUSHION_SEAT;
     public static Block ROPE_CONNECTOR;
     public static Block OPTICAL_SENSOR;
+    public static Block HEADLIGHT;
+    public static Block HEADLIGHT_LIGHT;
 
     public static void registerBlocks() {
         if (SquirrelTweaksConfig.modules.fluidDrain) {
@@ -40,6 +42,10 @@ public class SquirrelTweaksBlocks {
         }
         if (SquirrelTweaksConfig.modules.opticalSensor) {
             OPTICAL_SENSOR = registerBlock(new OpticalSensorBlock(), "optical_sensor", true, true);
+        }
+        if (SquirrelTweaksConfig.modules.headlight) {
+            HEADLIGHT = registerBlock(new HeadlightBlock(), "headlight", true, true);
+            HEADLIGHT_LIGHT = registerBlock(new HeadlightLightBlock(), "headlight_light", false, false);
         }
     }
 

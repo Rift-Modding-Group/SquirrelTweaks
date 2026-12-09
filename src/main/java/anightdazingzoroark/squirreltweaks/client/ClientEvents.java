@@ -4,6 +4,7 @@ import anightdazingzoroark.riftlib.core.manager.AnimationDataItemStack;
 import anightdazingzoroark.riftlib.geo.GeoModel;
 import anightdazingzoroark.riftlib.item.AnimatedItemStackHolder;
 import anightdazingzoroark.riftlib.model.AnimatedGeoModel;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -192,6 +193,14 @@ public class ClientEvents {
             ModelLoader.setCustomModelResourceLocation(
                 SquirrelTweaksItems.getBlockItem(SquirrelTweaksBlocks.OPTICAL_SENSOR),
                 0, new ModelResourceLocation(SquirrelTweaks.MODID + ":optical_sensor", "inventory")
+            );
+        }
+
+        if (SquirrelTweaksConfig.modules.headlight) {
+            ModelLoader.setCustomStateMapper(SquirrelTweaksBlocks.HEADLIGHT_LIGHT, block -> Collections.emptyMap());
+            ModelLoader.setCustomModelResourceLocation(
+                SquirrelTweaksItems.getBlockItem(SquirrelTweaksBlocks.HEADLIGHT),
+                0, new ModelResourceLocation(SquirrelTweaks.MODID + ":headlight", "inventory")
             );
         }
     }
