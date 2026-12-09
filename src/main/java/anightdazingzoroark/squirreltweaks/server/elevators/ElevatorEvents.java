@@ -1,18 +1,16 @@
 package anightdazingzoroark.squirreltweaks.server.elevators;
 
 import anightdazingzoroark.squirreltweaks.SquirrelTweaks;
+import anightdazingzoroark.squirreltweaks.server.capabilities.SquirrelTweaksCapabilities;
 import betterwithmods.common.BWMBlocks;
 import betterwithmods.common.blocks.mechanical.tile.TileEntityPulley;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ICapabilitySerializable;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.event.world.ChunkEvent;
@@ -20,7 +18,6 @@ import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 import valkyrienwarfare.api.RiftedValkyriumAPI;
 import valkyrienwarfare.api.event.ShipBlockRelocationEvent;
 
@@ -34,35 +31,14 @@ public class ElevatorEvents {
     public void onAttachCapabilities(@NotNull AttachCapabilitiesEvent<TileEntity> event) {
         if (!(event.getObject() instanceof TileEntityPulley pulley)) return;
         PulleyElevatorController controller = new PulleyElevatorController(pulley);
-        event.addCapability(PULLEY_ELEVATOR_CAPABILITY_KEY, new ICapabilitySerializable<NBTTagCompound>() {
-            @Override
-            public boolean hasCapability(@NotNull Capability<?> capability, @Nullable EnumFacing facing) {
-                return capability == PulleyElevatorController.CAPABILITY;
-            }
-
-            @Override
-            @Nullable
-            public <T> T getCapability(@NotNull Capability<T> capability, @Nullable EnumFacing facing) {
-                Capability<PulleyElevatorController> pulleyCapability = PulleyElevatorController.CAPABILITY;
-                if (capability == pulleyCapability) {
-                    return pulleyCapability.cast(controller);
-                }
-                return null;
-            }
-
-            @Override
-            @NotNull
-            public NBTTagCompound serializeNBT() {
-                NBTTagCompound tag = new NBTTagCompound();
-                controller.writeToNBT(tag);
-                return tag;
-            }
-
-            @Override
-            public void deserializeNBT(@NotNull NBTTagCompound nbt) {
-                controller.readFromNBT(nbt);
-            }
-        });
+        SquirrelTweaksCapabilities.attach(
+            event,
+            PULLEY_ELEVATOR_CAPABILITY_KEY,
+            () -> PulleyElevatorController.CAPABILITY,
+            controller,
+            controller::writeToNBT,
+            controller::readFromNBT
+        );
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)

@@ -10,14 +10,11 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.renderer.vertex.VertexBuffer;
 import net.minecraft.client.renderer.vertex.VertexFormat;
-import net.minecraft.nbt.NBTBase;
-import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.CapabilityInject;
-import net.minecraftforge.common.capabilities.CapabilityManager;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.NotNull;
@@ -78,32 +75,6 @@ public class ClearviewPassState {
     public List<RenderChunkEntry> translucentLiquidChunks = new ArrayList<>();
     @NotNull
     public FloatBuffer matrixBuffer = GLAllocation.createDirectFloatBuffer(16);
-
-    public static void registerCapability() {
-        CapabilityManager.INSTANCE.register(
-            ClearviewPassState.class,
-            new Capability.IStorage<>() {
-                @Override
-                @Nullable
-                public NBTBase writeNBT(
-                    @NotNull Capability<ClearviewPassState> capability,
-                    @NotNull ClearviewPassState instance,
-                    @Nullable EnumFacing side
-                ) {
-                    return null;
-                }
-
-                @Override
-                public void readNBT(
-                    @NotNull Capability<ClearviewPassState> capability,
-                    @NotNull ClearviewPassState instance,
-                    @Nullable EnumFacing side,
-                    @Nullable NBTBase nbt
-                ) {}
-            },
-            ClearviewPassState::new
-        );
-    }
 
     @Nullable
     public static ClearviewPassState get(@Nullable World world) {

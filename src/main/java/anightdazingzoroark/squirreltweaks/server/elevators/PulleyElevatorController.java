@@ -10,7 +10,6 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
@@ -22,7 +21,6 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.CapabilityInject;
-import net.minecraftforge.common.capabilities.CapabilityManager;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import valkyrienwarfare.api.IPhysicsEntity;
@@ -81,38 +79,6 @@ public class PulleyElevatorController {
         this.owner = owner;
         this.force.invalid = () -> this.owner != null && this.owner.isInvalid();
         this.maintenanceProvider = () -> this.shipUuid != null  && !this.relocating && (this.owner == null || !this.owner.isInvalid());
-    }
-
-    public static void registerCapability() {
-        CapabilityManager.INSTANCE.register(
-            PulleyElevatorController.class,
-            new Capability.IStorage<>() {
-                @Override
-                @NotNull
-                public NBTBase writeNBT(
-                    @NotNull Capability<PulleyElevatorController> capability,
-                    @NotNull PulleyElevatorController instance,
-                    @Nullable EnumFacing side
-                ) {
-                    NBTTagCompound tag = new NBTTagCompound();
-                    instance.writeToNBT(tag);
-                    return tag;
-                }
-
-                @Override
-                public void readNBT(
-                    @NotNull Capability<PulleyElevatorController> capability,
-                    @NotNull PulleyElevatorController instance,
-                    @Nullable EnumFacing side,
-                    @Nullable NBTBase nbt
-                ) {
-                    if (nbt instanceof NBTTagCompound tag) {
-                        instance.readFromNBT(tag);
-                    }
-                }
-            },
-            PulleyElevatorController::new
-        );
     }
 
     @Nullable

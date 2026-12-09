@@ -5,11 +5,13 @@ import anightdazingzoroark.squirreltweaks.SquirrelTweaksConfig;
 import anightdazingzoroark.squirreltweaks.SquirrelTweaksUtils;
 import anightdazingzoroark.riftlib.model.AnimatedGeoModel;
 import anightdazingzoroark.squirreltweaks.server.blocks.SquirrelTweaksBlocks;
+import anightdazingzoroark.squirreltweaks.server.capabilities.SquirrelTweaksCapabilities;
 import anightdazingzoroark.squirreltweaks.server.elevators.ElevatorEvents;
 import anightdazingzoroark.squirreltweaks.server.elevators.PulleyElevatorController;
 import anightdazingzoroark.squirreltweaks.server.entities.CushionSeatEntity;
 import anightdazingzoroark.squirreltweaks.server.entities.SquirrelTweaksEntities;
 import anightdazingzoroark.squirreltweaks.server.items.SquirrelTweaksItems;
+import anightdazingzoroark.squirreltweaks.server.nopeacefulmode.NoPeacefulModeEvents;
 import anightdazingzoroark.squirreltweaks.server.tileentities.HeadlightLightTileEntity;
 import anightdazingzoroark.squirreltweaks.server.tileentities.HeadlightTileEntity;
 import anightdazingzoroark.squirreltweaks.server.tileentities.OpticalSensorTileEntity;
@@ -30,10 +32,22 @@ public class ServerProxy {
         SquirrelTweaksItems.registerItems();
         SquirrelTweaksEntities.registerEntities();
 
+        //---capabilities---
+        if (SquirrelTweaksUtils.isBetterBWMElevatorsEnabled()) {
+            SquirrelTweaksCapabilities.register(
+                    PulleyElevatorController.class,
+                    PulleyElevatorController::new,
+                    PulleyElevatorController::writeToNBT,
+                    PulleyElevatorController::readFromNBT
+            );
+        }
+
         //---events---
         MinecraftForge.EVENT_BUS.register(new SquirrelTweaksBlocks());
         MinecraftForge.EVENT_BUS.register(new SquirrelTweaksItems());
-        MinecraftForge.EVENT_BUS.register(new ServerEvents());
+        if (SquirrelTweaksConfig.modules.noPeacefulMode) {
+            MinecraftForge.EVENT_BUS.register(new NoPeacefulModeEvents());
+        }
 
         //--compat---
         if (SquirrelTweaksConfig.modules.cushionSeat) {
@@ -76,7 +90,6 @@ public class ServerProxy {
             RiftedValkyriumAPI.setBlockMass(SquirrelTweaksBlocks.CLEARVIEW_GLASS, BlockMass.LIGHT);
         }
         if (SquirrelTweaksUtils.isBetterBWMElevatorsEnabled()) {
-            PulleyElevatorController.registerCapability();
             MinecraftForge.EVENT_BUS.register(new ElevatorEvents());
         }
     }
