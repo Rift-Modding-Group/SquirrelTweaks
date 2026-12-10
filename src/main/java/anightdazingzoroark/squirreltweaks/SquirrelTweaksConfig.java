@@ -249,17 +249,27 @@ public class SquirrelTweaksConfig {
                 "Requires a Minecraft restart."
         })
         @Config.RequiresMcRestart
-        public int[] headlightRange = {4, 8};
+        public int[] headlightRange = {4, 16};
+
+        @Config.Name("Headlight Brightness")
+        @Config.Comment({
+                "Client-side brightness multiplier for headlight illumination, visible beams and lens glow.",
+                "0 disables the light, 1 keeps the default brightness, and higher values make it brighter.",
+                "Surface illumination is limited to vanilla's maximum block light level of 15.",
+                "Requires a Minecraft restart."
+        })
+        @Config.RangeDouble(min = 1D)
+        @Config.RequiresMcRestart
+        public double headlightBrightness = 1D;
 
         @Config.Name("Headlight Ray Width")
         @Config.Comment({
-                "The width of the light rays created by the Headlight.",
-                "Even values will be rounded up to the nearest odd value.",
+                "The radius in blocks at the far end of the client-side light cone.",
                 "Requires a Minecraft restart."
         })
         @Config.RangeInt(min = 1)
         @Config.RequiresMcRestart
-        public int headlightRayWidth = 1;
+        public int headlightRayWidth = 8;
     }
 
     public static class ClearviewGlass {

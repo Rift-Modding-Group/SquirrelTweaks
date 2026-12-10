@@ -12,6 +12,8 @@
     "betterbwmelevators.MixinTileEntityPulley"
   ],
   "client": [
+    "headlight.MixinEntityRenderer",
+    "headlight.MixinGlStateManager",
     "nopeacefulmode.MixinNPMGuiOptions",
     "clearviewglass.MixinBlockFluidRenderer",
     "clearviewglass.MixinRenderChunk",

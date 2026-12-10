@@ -37,6 +37,9 @@ public class SquirrelTweaksMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.startsWith("anightdazingzoroark.squirreltweaks.mixin.clearviewglass.")) {
             return SquirrelTweaksConfig.modules.clearviewGlass;
         }
+        if (mixinClassName.startsWith("anightdazingzoroark.squirreltweaks.mixin.headlight.")) {
+            return SquirrelTweaksConfig.modules.headlight;
+        }
         return true;
     }
 

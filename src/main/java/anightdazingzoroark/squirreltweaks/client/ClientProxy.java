@@ -6,6 +6,8 @@ import anightdazingzoroark.squirreltweaks.client.clearview.ClearviewClientEvents
 import anightdazingzoroark.squirreltweaks.client.clearview.ClearviewPassState;
 import anightdazingzoroark.squirreltweaks.client.clearview.ClearviewShipEvents;
 import anightdazingzoroark.squirreltweaks.client.elevators.ElevatorClientEvents;
+import anightdazingzoroark.squirreltweaks.client.headlight.HeadlightClientEvents;
+import anightdazingzoroark.squirreltweaks.client.headlight.HeadlightLighting;
 import anightdazingzoroark.squirreltweaks.server.ServerProxy;
 import anightdazingzoroark.squirreltweaks.server.capabilities.SquirrelTweaksCapabilities;
 import anightdazingzoroark.squirreltweaks.server.entities.CushionSeatEntity;
@@ -50,6 +52,10 @@ public class ClientProxy extends ServerProxy {
             if (Loader.isModLoaded("valkyrienskies")) {
                 MinecraftForge.EVENT_BUS.register(new ClearviewShipEvents());
             }
+        }
+        if (SquirrelTweaksConfig.modules.headlight) {
+            SquirrelTweaksCapabilities.register(HeadlightLighting.class, HeadlightLighting::new, null, null);
+            MinecraftForge.EVENT_BUS.register(new HeadlightClientEvents());
         }
         MinecraftForge.EVENT_BUS.register(new ClientEvents());
     }

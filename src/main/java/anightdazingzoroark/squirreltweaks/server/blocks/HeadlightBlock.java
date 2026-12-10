@@ -44,12 +44,12 @@ public class HeadlightBlock extends BlockDirectional implements ITileEntityProvi
 
     @Override
     public int getLightValue(@NotNull IBlockState state) {
-        return state.getValue(LIT) ? 15 : 0;
+        return 0;
     }
 
     @Override
     public int getLightValue(@NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos) {
-        return state.getValue(LIT) ? 15 : 0;
+        return 0;
     }
 
     @Override
@@ -102,20 +102,9 @@ public class HeadlightBlock extends BlockDirectional implements ITileEntityProvi
             boolean shouldLight = SquirrelTweaksConfig.headlight.lightingBehavior.shouldLight(worldIn.isBlockPowered(pos));
             if (state.getValue(LIT) != shouldLight) {
                 worldIn.setBlockState(pos, state.withProperty(LIT, shouldLight), 3);
-                if (!shouldLight && worldIn.getTileEntity(pos) instanceof HeadlightTileEntity headlight) {
-                    headlight.clearLights();
-                }
             }
         }
         super.neighborChanged(state, worldIn, pos, blockIn, fromPos);
-    }
-
-    @Override
-    public void breakBlock(@NotNull World worldIn, @NotNull BlockPos pos, @NotNull IBlockState state) {
-        if (!worldIn.isRemote && worldIn.getTileEntity(pos) instanceof HeadlightTileEntity headlight) {
-            headlight.clearLights();
-        }
-        super.breakBlock(worldIn, pos, state);
     }
 
     @Override

@@ -12,7 +12,6 @@ import anightdazingzoroark.squirreltweaks.server.entities.CushionSeatEntity;
 import anightdazingzoroark.squirreltweaks.server.entities.SquirrelTweaksEntities;
 import anightdazingzoroark.squirreltweaks.server.items.SquirrelTweaksItems;
 import anightdazingzoroark.squirreltweaks.server.nopeacefulmode.NoPeacefulModeEvents;
-import anightdazingzoroark.squirreltweaks.server.tileentities.HeadlightLightTileEntity;
 import anightdazingzoroark.squirreltweaks.server.tileentities.HeadlightTileEntity;
 import anightdazingzoroark.squirreltweaks.server.tileentities.OpticalSensorTileEntity;
 import anightdazingzoroark.squirreltweaks.server.tileentities.RopeConnectorTileEntity;
@@ -82,9 +81,7 @@ public class ServerProxy {
         }
         if (SquirrelTweaksConfig.modules.headlight) {
             GameRegistry.registerTileEntity(HeadlightTileEntity.class, new ResourceLocation(SquirrelTweaks.MODID, "headlight"));
-            GameRegistry.registerTileEntity(HeadlightLightTileEntity.class, new ResourceLocation(SquirrelTweaks.MODID, "headlight_light"));
             RiftedValkyriumAPI.setBlockMass(SquirrelTweaksBlocks.HEADLIGHT, BlockMass.LIGHT);
-            RiftedValkyriumAPI.setBlockMass(SquirrelTweaksBlocks.HEADLIGHT_LIGHT, BlockMass.NEGLIGIBLE);
         }
         if (SquirrelTweaksConfig.modules.clearviewGlass) {
             RiftedValkyriumAPI.setBlockMass(SquirrelTweaksBlocks.CLEARVIEW_GLASS, BlockMass.LIGHT);
