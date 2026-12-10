@@ -258,7 +258,7 @@ public class SquirrelTweaksConfig {
                 "Surface illumination is limited to vanilla's maximum block light level of 15.",
                 "Requires a Minecraft restart."
         })
-        @Config.RangeDouble(min = 1D)
+        @Config.RangeDouble(min = 0D)
         @Config.RequiresMcRestart
         public double headlightBrightness = 1D;
 

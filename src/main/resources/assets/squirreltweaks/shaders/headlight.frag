@@ -6,6 +6,8 @@ uniform bool textured;
 uniform bool lightmapped;
 uniform int fogMode;
 uniform bool radialFog;
+uniform vec3 headlightMinimum;
+uniform vec3 headlightMaximum;
 varying vec3 worldPosition;
 varying vec3 eyePosition;
 varying vec2 materialUV;
@@ -13,22 +15,27 @@ varying vec2 lightUV;
 varying vec4 tint;
 
 #include "headlight_cone.glsl"
+#include "ship_water.glsl"
 
 void main() {
+    if (textured) clipShipFluids(materialUV, eyePosition);
     vec4 color = tint;
     if (textured) color *= texture2D(material, materialUV);
     if (lightmapped) {
-        float blockLight = lightUV.x;
+        float blockLight = applyShipLights(eyePosition, lightUV).x;
         float lensLight = 0.0;
-        for (int i = 0; i < lampCount; i++) {
-            if (blockLight >= 248.0 / 256.0) break;
-            Headlight light = readHeadlight(i);
-            vec4 emitter = light.emitter;
-            if (lensLight < 1.0) lensLight += illumination(worldPosition, light) * emitter.z;
-            if (emitter.w > 0.5) {
-                blockLight = max(blockLight, (min(lensLight, 1.0) * 240.0 + 8.0) / 256.0);
-                lensLight = 0.0;
+        if (all(greaterThanEqual(worldPosition, headlightMinimum))
+                && all(lessThanEqual(worldPosition, headlightMaximum))) {
+            for (int i = 0; i < lampCount; i++) {
                 if (blockLight >= 248.0 / 256.0) break;
+                Headlight light = readHeadlight(i);
+                vec4 emitter = light.emitter;
+                if (lensLight < 1.0) lensLight += illumination(worldPosition, light) * emitter.z;
+                if (emitter.w > 0.5) {
+                    blockLight = max(blockLight, (min(lensLight, 1.0) * 240.0 + 8.0) / 256.0);
+                    lensLight = 0.0;
+                    if (blockLight >= 248.0 / 256.0) break;
+                }
             }
         }
         // Use Minecraft's actual lightmap: texture color, AO, sky light and gamma stay vanilla.

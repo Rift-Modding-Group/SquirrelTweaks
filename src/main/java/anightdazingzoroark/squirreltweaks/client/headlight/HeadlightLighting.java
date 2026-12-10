@@ -1,9 +1,12 @@
 package anightdazingzoroark.squirreltweaks.client.headlight;
 
 import anightdazingzoroark.squirreltweaks.SquirrelTweaksConfig;
+import anightdazingzoroark.squirreltweaks.SquirrelTweaks;
 import anightdazingzoroark.squirreltweaks.server.blocks.HeadlightBlock;
 import anightdazingzoroark.squirreltweaks.server.tileentities.HeadlightTileEntity;
 import net.minecraft.block.state.IBlockState;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -117,7 +120,10 @@ public class HeadlightLighting {
 
     private record RenderState(int program, int texture) {}
 
+    private record ShadowCell(@Nullable IBlockState state, boolean opaque) {}
+
     public static void prepareFrame() {
+        if (SquirrelTweaksConfig.headlight.headlightBrightness == 0) return;
         Minecraft minecraft = Minecraft.getMinecraft();
         HeadlightLighting lighting = get(minecraft.world);
         if (lighting == null) return;
@@ -136,11 +142,12 @@ public class HeadlightLighting {
     }
 
     public static void begin(float partialTicks) {
+        if (SquirrelTweaksConfig.headlight.headlightBrightness == 0) return;
         HeadlightLighting lighting = get(Minecraft.getMinecraft().world);
         if (lighting == null) return;
         int previousProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         int activeTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-        GL13.glActiveTexture(GL13.GL_TEXTURE3);
+        GL13.glActiveTexture(GL13.GL_TEXTURE4);
         int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         GL13.glActiveTexture(activeTexture);
         lighting.renderStates.push(new RenderState(previousProgram, previousTexture));
@@ -162,6 +169,7 @@ public class HeadlightLighting {
             for (IShipData data : RiftedValkyriumAPI.getAllShips(world)) {
                 RiftedValkyriumAPI.getPhysicsEntity(world, data).ifPresent(ships::add);
             }
+            Long2ObjectMap<ShadowCell> cells = new Long2ObjectOpenHashMap<>();
             Set<EmitterKey> active = new HashSet<>();
             for (TileEntity tile : world.loadedTileEntityList) {
                 if (!(tile instanceof HeadlightTileEntity headlight) || tile.isInvalid()) continue;
@@ -203,7 +211,7 @@ public class HeadlightLighting {
                         FloatBuffer buffer;
                         if (shadow == null) buffer = BufferUtils.createFloatBuffer(SHADOW_SIZE * SHADOW_SIZE * 12);
                         else buffer = shadow.depths();
-                        traceShadows(world, pos, cone, ships, SHADOW_SIZE, buffer);
+                        traceShadows(world, pos, cone, ships, SHADOW_SIZE, buffer, cells);
                         shadow = new Shadow(cone, world.getTotalWorldTime(), buffer);
                         lighting.shadows.put(key, shadow);
                     }
@@ -218,6 +226,7 @@ public class HeadlightLighting {
             if (cones.isEmpty()) return;
             if (lighting.program == 0) {
                 lighting.program = createProgram("headlight.vert", "headlight.frag");
+                SquirrelTweaks.LOGGER.info("[HeadlightDiag] terrainShader={} emitters={}", lighting.program, cones.size());
                 lighting.texturedUniform = GL20.glGetUniformLocation(lighting.program, "textured");
                 lighting.lightmappedUniform = GL20.glGetUniformLocation(lighting.program, "lightmapped");
                 lighting.fogUniform = GL20.glGetUniformLocation(lighting.program, "fogMode");
@@ -237,12 +246,18 @@ public class HeadlightLighting {
             GL11.glGetFloatv(GL11.GL_MODELVIEW_MATRIX, lighting.matrixBuffer);
             Matrix4f view = new Matrix4f(lighting.matrixBuffer);
             lighting.volumeFarZ = 0;
+            AxisAlignedBB lightBounds = null;
             for (int i = 0; i < cones.size(); i++) {
                 atlas.put(depths.get(i).duplicate());
                 Cone cone = cones.get(i);
                 lighting.volumeFarZ = Math.max(lighting.volumeFarZ, getVolumeFarZ(cone, cameraOrigin, view,
                     SquirrelTweaksConfig.headlight.headlightBrightness));
                 Vec3d relative = cone.origin().subtract(cameraOrigin);
+                Vec3d far = relative.add(cone.direction().scale(cone.range()));
+                AxisAlignedBB bounds = new AxisAlignedBB(relative.x, relative.y, relative.z, far.x, far.y, far.z)
+                    .grow(cone.radius() + 1);
+                if (lightBounds == null) lightBounds = bounds;
+                else lightBounds = lightBounds.union(bounds);
                 atlas.put((float) relative.x).put((float) relative.y).put((float) relative.z).put((float) cone.range());
                 atlas.put((float) cone.direction().x).put((float) cone.direction().y).put((float) cone.direction().z).put((float) cone.radius());
                 atlas.put((float) cone.horizontal().x).put((float) cone.horizontal().y).put((float) cone.horizontal().z).put(0);
@@ -252,7 +267,7 @@ public class HeadlightLighting {
                 for (int pixel = 5; pixel < SHADOW_SIZE * 3; pixel++) atlas.put(0).put(0).put(0).put(0);
             }
             atlas.flip();
-            GL13.glActiveTexture(GL13.GL_TEXTURE3);
+            GL13.glActiveTexture(GL13.GL_TEXTURE4);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, lighting.atlasTexture);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
@@ -271,33 +286,42 @@ public class HeadlightLighting {
             GL20.glUseProgram(lighting.program);
             GL20.glUniform1i(GL20.glGetUniformLocation(lighting.program, "material"), 0);
             GL20.glUniform1i(GL20.glGetUniformLocation(lighting.program, "lightmap"), 1);
-            GL20.glUniform1i(GL20.glGetUniformLocation(lighting.program, "lamps"), 3);
+            GL20.glUniform1i(GL20.glGetUniformLocation(lighting.program, "lamps"), 4);
             GL20.glUniform1i(GL20.glGetUniformLocation(lighting.program, "lampCount"), cones.size());
+            GL20.glUniform3f(GL20.glGetUniformLocation(lighting.program, "headlightMinimum"),
+                (float) lightBounds.minX, (float) lightBounds.minY, (float) lightBounds.minZ);
+            GL20.glUniform3f(GL20.glGetUniformLocation(lighting.program, "headlightMaximum"),
+                (float) lightBounds.maxX, (float) lightBounds.maxY, (float) lightBounds.maxZ);
             view.invert().get(lighting.matrixBuffer);
             GL20.glUniformMatrix4fv(GL20.glGetUniformLocation(lighting.program, "inverseView"), false, lighting.matrixBuffer);
         }
         if (lighting.coneCount == 0) return;
-        GL13.glActiveTexture(GL13.GL_TEXTURE3);
+        GL13.glActiveTexture(GL13.GL_TEXTURE4);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, lighting.atlasTexture);
         GL13.glActiveTexture(activeTexture);
         GL20.glUseProgram(lighting.program);
+        GL20.glUniform1i(GL20.glGetUniformLocation(lighting.program, "clipFluids"), 0);
+        GL20.glUniform1i(GL20.glGetUniformLocation(lighting.program, "shipCount"), 0);
+        GL20.glUniform1i(GL20.glGetUniformLocation(lighting.program, "shipLightCount"), 0);
         GL20.glUniform1f(GL20.glGetUniformLocation(lighting.program, "brightness"),
             (float) SquirrelTweaksConfig.headlight.headlightBrightness);
         updateDrawState();
     }
 
     public static void end() {
+        if (SquirrelTweaksConfig.headlight.headlightBrightness == 0) return;
         HeadlightLighting lighting = get(Minecraft.getMinecraft().world);
         if (lighting == null) return;
         RenderState state = lighting.renderStates.pop();
         GL20.glUseProgram(state.program());
         int activeTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-        GL13.glActiveTexture(GL13.GL_TEXTURE3);
+        GL13.glActiveTexture(GL13.GL_TEXTURE4);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, state.texture());
         GL13.glActiveTexture(activeTexture);
     }
 
     public static void updateDrawState() {
+        if (SquirrelTweaksConfig.headlight.headlightBrightness == 0) return;
         HeadlightLighting lighting = get(Minecraft.getMinecraft().world);
         if (lighting == null) return;
         if (lighting.program == 0 || lighting.coneCount == 0 || lighting.renderStates.isEmpty()) return;
@@ -337,6 +361,7 @@ public class HeadlightLighting {
     }
 
     public static void renderVolume() {
+        if (SquirrelTweaksConfig.headlight.headlightBrightness == 0) return;
         HeadlightLighting lighting = get(Minecraft.getMinecraft().world);
         if (lighting == null) return;
         if (!lighting.prepared || lighting.coneCount == 0 || lighting.volumeFarZ <= 0) return;
@@ -407,11 +432,11 @@ public class HeadlightLighting {
             GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
         }
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, lighting.depthTexture);
-        GL13.glActiveTexture(GL13.GL_TEXTURE3);
+        GL13.glActiveTexture(GL13.GL_TEXTURE4);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, lighting.atlasTexture);
         GL20.glUseProgram(lighting.volumeProgram);
         GL20.glUniform1i(GL20.glGetUniformLocation(lighting.volumeProgram, "depth"), 0);
-        GL20.glUniform1i(GL20.glGetUniformLocation(lighting.volumeProgram, "lamps"), 3);
+        GL20.glUniform1i(GL20.glGetUniformLocation(lighting.volumeProgram, "lamps"), 4);
         GL20.glUniform1i(GL20.glGetUniformLocation(lighting.volumeProgram, "lampCount"), lighting.coneCount);
         GL20.glUniform1f(
                 GL20.glGetUniformLocation(lighting.volumeProgram, "brightness"),
@@ -566,6 +591,21 @@ public class HeadlightLighting {
         catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
+        if (source.contains("#include \"ship_water.glsl\"")) {
+            String fileName = "ship_water_fragment.glsl";
+            String shared = "void clipShipFluids(vec2 uv, vec3 eye) {}\nvec2 applyShipLights(vec3 eye, vec2 uv) { return uv; }";
+            if (type == GL20.GL_VERTEX_SHADER) {
+                fileName = "ship_water_vertex.glsl";
+                shared = "void prepareShipWater(vec3 eye) {}";
+            }
+            try (InputStream stream = HeadlightLighting.class.getResourceAsStream("/assets/valkyrienskies/shaders/" + fileName)) {
+                if (stream != null) shared = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+            }
+            catch (IOException exception) {
+                throw new UncheckedIOException(exception);
+            }
+            source = source.replace("#include \"ship_water.glsl\"", shared);
+        }
         int shader = GL20.glCreateShader(type);
         GL20.glShaderSource(shader, source);
         GL20.glCompileShader(shader);
@@ -597,11 +637,21 @@ public class HeadlightLighting {
     /** Twelve floats per ray: depth/normal, face center/half width and tangent/half height in the cone basis. */
     public static void traceShadows(@NotNull World world, @NotNull BlockPos source, @NotNull Cone cone,
                                     @NotNull List<IPhysicsEntity> ships, int size, @NotNull FloatBuffer depths) {
+        traceShadows(world, source, cone, ships, size, depths, new Long2ObjectOpenHashMap<>());
+    }
+
+    private static void traceShadows(@NotNull World world, @NotNull BlockPos source, @NotNull Cone cone,
+                                     @NotNull List<IPhysicsEntity> ships, int size, @NotNull FloatBuffer depths,
+                                     @NotNull Long2ObjectMap<ShadowCell> cells) {
         depths.clear();
         List<TraceSpace> spaces = new ArrayList<>();
         spaces.add(new TraceSpace(null, cone.origin(), cone.direction(), cone.horizontal(), cone.vertical(), null));
+        Vec3d coneEnd = cone.origin().add(cone.direction().scale(cone.range()));
+        AxisAlignedBB coneBounds = new AxisAlignedBB(cone.origin().x, cone.origin().y, cone.origin().z,
+            coneEnd.x, coneEnd.y, coneEnd.z).grow(cone.radius() * Math.sqrt(2) + 1);
         for (IPhysicsEntity ship : ships) {
             AxisAlignedBB bounds = ship.getShipData().getShipBB();
+            if (!bounds.intersects(coneBounds)) continue;
             spaces.add(new TraceSpace(bounds.grow(1),
                 ship.transformVector(cone.origin(), TransformType.GLOBAL_TO_SUBSPACE),
                 ship.rotateVector(cone.direction(), TransformType.GLOBAL_TO_SUBSPACE),
@@ -634,7 +684,7 @@ public class HeadlightLighting {
                             space.start().y + space.forward().y * cone.range() + space.horizontal().y * u + space.vertical().y * v,
                             space.start().z + space.forward().z * cone.range() + space.horizontal().z * u + space.vertical().z * v);
                     }
-                    ShadowHit candidate = traceOpaque(world, source, space.start(), localEnd, space.ship() == null);
+                    ShadowHit candidate = traceOpaque(world, source, space.start(), localEnd, space.ship() == null, cells);
                     if (candidate == null) continue;
                     double fraction = space.start().distanceTo(candidate.point()) / space.start().distanceTo(localEnd);
                     if (fraction * cone.range() < distance) {
@@ -709,6 +759,14 @@ public class HeadlightLighting {
             @NotNull World world, @NotNull BlockPos source,
             @NotNull Vec3d start, @NotNull Vec3d end, boolean stopAtUnloaded
     ) {
+        return traceOpaque(world, source, start, end, stopAtUnloaded, new Long2ObjectOpenHashMap<>());
+    }
+
+    @Nullable
+    private static ShadowHit traceOpaque(
+            @NotNull World world, @NotNull BlockPos source,
+            @NotNull Vec3d start, @NotNull Vec3d end, boolean stopAtUnloaded, @NotNull Long2ObjectMap<ShadowCell> cells
+    ) {
         double dx = end.x - start.x;
         double dy = end.y - start.y;
         double dz = end.z - start.z;
@@ -731,27 +789,40 @@ public class HeadlightLighting {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         while (true) {
             pos.setPos(x, y, z);
-            if (!world.isBlockLoaded(pos)) {
+            long key = pos.toLong();
+            ShadowCell cell = cells.get(key);
+            if (cell == null) {
+                if (world.isBlockLoaded(pos)) {
+                    IBlockState state = world.getBlockState(pos);
+                    cell = new ShadowCell(state, state.isOpaqueCube() || state.getLightOpacity(world, pos) >= 15);
+                } else {
+                    cell = new ShadowCell(null, false);
+                }
+                cells.put(key, cell);
+            }
+            if (cell.state() == null) {
                 if (stopAtUnloaded) {
-                    return new ShadowHit(
-                            pos.toImmutable(),
-                            start.add(dx * progress, dy * progress, dz * progress),
-                            null, null
-                    );
+                    return new ShadowHit(pos.toImmutable(), start.add(dx * progress, dy * progress, dz * progress), null, null);
                 }
             }
-            else if (!pos.equals(source)) {
-                IBlockState state = world.getBlockState(pos);
-                if (state.isOpaqueCube() || state.getLightOpacity(world, pos) >= 15) {
-                    RayTraceResult hit = state.collisionRayTrace(world, pos, start, end);
-                    if (hit != null) return new ShadowHit(pos.toImmutable(), hit.hitVec, hit.sideHit, state);
-                }
+            else if (!pos.equals(source) && cell.opaque()) {
+                RayTraceResult hit = cell.state().collisionRayTrace(world, pos, start, end);
+                if (hit != null) return new ShadowHit(pos.toImmutable(), hit.hitVec, hit.sideHit, cell.state());
             }
             progress = Math.min(nextX, Math.min(nextY, nextZ));
             if (progress > 1) break;
-            if (nextX <= progress) x += sx; nextX += stepX;
-            if (nextY <= progress) y += sy; nextY += stepY;
-            if (nextZ <= progress) z += sz; nextZ += stepZ;
+            if (nextX <= progress) {
+                x += sx;
+                nextX += stepX;
+            }
+            if (nextY <= progress) {
+                y += sy;
+                nextY += stepY;
+            }
+            if (nextZ <= progress) {
+                z += sz;
+                nextZ += stepZ;
+            }
         }
         return null;
     }

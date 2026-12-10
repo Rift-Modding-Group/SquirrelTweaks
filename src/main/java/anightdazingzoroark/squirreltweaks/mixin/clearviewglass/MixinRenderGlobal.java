@@ -11,7 +11,11 @@ import net.minecraft.client.renderer.chunk.CompiledChunk;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.BlockRenderLayer;
 import org.jetbrains.annotations.NotNull;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL20;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -22,6 +26,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(RenderGlobal.class)
 public class MixinRenderGlobal {
+    @Unique
+    private int squirrelTweaks$liquidProgram = -1;
+    @Unique
+    private int squirrelTweaks$volumeTexture;
+    @Unique
+    private int squirrelTweaks$fluidTexture;
+
     @Inject(
         method = "renderBlockLayer(Lnet/minecraft/util/BlockRenderLayer;DILnet/minecraft/entity/Entity;)I",
         at = @At("HEAD")
@@ -33,6 +44,7 @@ public class MixinRenderGlobal {
         @NotNull Entity entityIn,
         @NotNull CallbackInfoReturnable<Integer> cir
     ) {
+        this.squirrelTweaks$liquidProgram = -1;
         ClearviewPassState state = ClearviewPassState.get(entityIn.world);
         if (state == null) return;
         if (blockLayerIn == BlockRenderLayer.TRANSLUCENT) {
@@ -41,6 +53,16 @@ public class MixinRenderGlobal {
         else {
             state.inShipSolidPass = false;
         }
+        if (state.inUnderwaterVisionPass
+            || (blockLayerIn != BlockRenderLayer.CUTOUT && blockLayerIn != BlockRenderLayer.TRANSLUCENT)) return;
+        this.squirrelTweaks$liquidProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+        if (this.squirrelTweaks$liquidProgram == 0) return;
+        int activeTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+        GL13.glActiveTexture(GL13.GL_TEXTURE2);
+        this.squirrelTweaks$volumeTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        GL13.glActiveTexture(GL13.GL_TEXTURE3);
+        this.squirrelTweaks$fluidTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        GL13.glActiveTexture(activeTexture);
     }
 
     @WrapOperation(
@@ -76,6 +98,19 @@ public class MixinRenderGlobal {
     ) {
         ClearviewPassState state = ClearviewPassState.get(entityIn.world);
         if (state == null || state.inUnderwaterVisionPass) return;
+        if (this.squirrelTweaks$liquidProgram >= 0) {
+            // Diverted liquids use the shader and auxiliary textures from the enclosing world pass.
+            if (this.squirrelTweaks$liquidProgram != 0) {
+                int activeTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+                GL13.glActiveTexture(GL13.GL_TEXTURE2);
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.squirrelTweaks$volumeTexture);
+                GL13.glActiveTexture(GL13.GL_TEXTURE3);
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.squirrelTweaks$fluidTexture);
+                GL13.glActiveTexture(activeTexture);
+            }
+            GL20.glUseProgram(this.squirrelTweaks$liquidProgram);
+            this.squirrelTweaks$liquidProgram = -1;
+        }
         if (blockLayerIn == BlockRenderLayer.CUTOUT) {
             ClearviewGlassRenderer.renderOpaqueLiquids(entityIn, pass, (float) partialTicks, state);
         }
