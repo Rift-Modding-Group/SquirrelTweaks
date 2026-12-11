@@ -1,8 +1,10 @@
 package anightdazingzoroark.squirreltweaks;
 
+import anightdazingzoroark.riftlib.RiftLib;
 import anightdazingzoroark.squirreltweaks.server.ServerProxy;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -39,5 +41,10 @@ public class SquirrelTweaks {
     public void preInit(FMLPreInitializationEvent event) {
         PROXY.preInit(event);
         LOGGER.info("Hello From {}!", MODNAME);
+    }
+
+    @Mod.EventHandler
+    public void init(FMLInitializationEvent event) {
+        RiftLib.initialize();
     }
 }
