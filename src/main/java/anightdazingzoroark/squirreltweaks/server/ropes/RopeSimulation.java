@@ -9,9 +9,13 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import valkyrienwarfare.api.IPhysicsEntity;
+import valkyrienwarfare.api.RiftedValkyriumAPI;
+import valkyrienwarfare.api.TransformType;
 
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -52,7 +56,9 @@ public class RopeSimulation {
         Vec3d oldStart = this.positions[0];
         Vec3d oldEnd = this.positions[segments];
         Set<BlockPos> queried = new HashSet<>();
-        Set<AxisAlignedBB> colliders = new LinkedHashSet<>();
+        Set<Collider> colliders = new LinkedHashSet<>();
+        List<IPhysicsEntity> ships = RiftedValkyriumAPI.getAllShips(world).stream()
+            .flatMap(ship -> RiftedValkyriumAPI.getPhysicsEntity(world, ship).stream()).toList();
         this.touchingTerrain = false;
         double segmentLength = Math.max(length, start.distanceTo(end)) / segments;
         for (int step = 1; step <= 4; step++) {
@@ -71,10 +77,33 @@ public class RopeSimulation {
                 int samples = Math.max(1, (int) Math.ceil(a.distanceTo(b) * 2));
                 for (int sample = 0; sample <= samples; sample++) {
                     BlockPos pos = new BlockPos(a.add(b.subtract(a).scale(sample / (double) samples)));
-                    if (!queried.add(pos) || !world.isBlockLoaded(pos)) continue;
-                    for (AxisAlignedBB box : world.getCollisionBoxes(null, new AxisAlignedBB(pos).grow(0.25))) {
-                        AxisAlignedBB expanded = box.grow(0.14);
-                        if (!expanded.contains(start) && !expanded.contains(end)) colliders.add(expanded);
+                    if (!queried.add(pos)) continue;
+                    AxisAlignedBB query = new AxisAlignedBB(pos).grow(0.25);
+                    if (world.isBlockLoaded(pos)) {
+                        for (AxisAlignedBB box : world.getCollisionBoxes(null, query)) {
+                            AxisAlignedBB expanded = box.grow(0.14);
+                            if (!expanded.contains(start) && !expanded.contains(end)) colliders.add(new Collider(expanded, null));
+                        }
+                    }
+                    for (IPhysicsEntity ship : ships) {
+                        if (!ship.getShipData().getShipBB().intersects(query)) continue;
+                        Vec3d localStart = ship.transformVector(start, TransformType.GLOBAL_TO_SUBSPACE);
+                        Vec3d localEnd = ship.transformVector(end, TransformType.GLOBAL_TO_SUBSPACE);
+                        AxisAlignedBB localQuery = null;
+                        // All eight corners are needed to enclose the query after ship rotation.
+                        for (int corner = 0; corner < 8; corner++) {
+                            Vec3d local = ship.transformVector(new Vec3d(
+                                (corner & 1) == 0 ? query.minX : query.maxX,
+                                (corner & 2) == 0 ? query.minY : query.maxY,
+                                (corner & 4) == 0 ? query.minZ : query.maxZ
+                            ), TransformType.GLOBAL_TO_SUBSPACE);
+                            AxisAlignedBB bounds = new AxisAlignedBB(local, local);
+                            localQuery = localQuery == null ? bounds : localQuery.union(bounds);
+                        }
+                        for (AxisAlignedBB box : world.getCollisionBoxes(null, localQuery)) {
+                            AxisAlignedBB expanded = box.grow(0.14);
+                            if (!expanded.contains(localStart) && !expanded.contains(localEnd)) colliders.add(new Collider(expanded, ship));
+                        }
                     }
                 }
             }
@@ -128,33 +157,48 @@ public class RopeSimulation {
     }
 
     @NotNull
-    private Vec3d collide(@NotNull Vec3d from, @NotNull Vec3d position, @NotNull Set<AxisAlignedBB> colliders) {
-        for (AxisAlignedBB box : colliders) {
-            RayTraceResult hit = box.calculateIntercept(from, position);
-            if (!box.contains(from) && hit != null) {
+    private Vec3d collide(@NotNull Vec3d from, @NotNull Vec3d position, @NotNull Set<Collider> colliders) {
+        for (Collider collider : colliders) {
+            AxisAlignedBB box = collider.box();
+            IPhysicsEntity ship = collider.ship();
+            Vec3d localFrom = from;
+            Vec3d localPosition = position;
+            if (ship != null) {
+                localFrom = ship.transformVector(from, TransformType.GLOBAL_TO_SUBSPACE);
+                localPosition = ship.transformVector(position, TransformType.GLOBAL_TO_SUBSPACE);
+            }
+            Vec3d corrected = localPosition;
+            RayTraceResult hit = box.calculateIntercept(localFrom, corrected);
+            if (!box.contains(localFrom) && hit != null) {
                 Vec3d normal = new Vec3d(hit.sideHit.getDirectionVec());
-                Vec3d remaining = position.subtract(hit.hitVec);
-                position = hit.hitVec.add(normal.scale(0.00001)).add(remaining.subtract(normal.scale(Math.min(0, remaining.dotProduct(normal)))));
+                Vec3d remaining = corrected.subtract(hit.hitVec);
+                corrected = hit.hitVec.add(normal.scale(0.00001)).add(remaining.subtract(normal.scale(Math.min(0, remaining.dotProduct(normal)))));
             }
-            if (!box.contains(position)) continue;
-            EnumFacing face = EnumFacing.UP;
-            double nearest = box.maxY - position.y;
-            for (EnumFacing candidate : EnumFacing.values()) {
-                double distance = switch (candidate) {
-                    case UP -> box.maxY - position.y;
-                    case DOWN -> position.y - box.minY;
-                    case NORTH -> position.z - box.minZ;
-                    case SOUTH -> box.maxZ - position.z;
-                    case WEST -> position.x - box.minX;
-                    case EAST -> box.maxX - position.x;
-                };
-                if (distance < nearest) {
-                    nearest = distance;
-                    face = candidate;
+            if (box.contains(corrected)) {
+                EnumFacing face = EnumFacing.UP;
+                double nearest = box.maxY - corrected.y;
+                for (EnumFacing candidate : EnumFacing.values()) {
+                    double distance = switch (candidate) {
+                        case UP -> box.maxY - corrected.y;
+                        case DOWN -> corrected.y - box.minY;
+                        case NORTH -> corrected.z - box.minZ;
+                        case SOUTH -> box.maxZ - corrected.z;
+                        case WEST -> corrected.x - box.minX;
+                        case EAST -> box.maxX - corrected.x;
+                    };
+                    if (distance < nearest) {
+                        nearest = distance;
+                        face = candidate;
+                    }
                 }
+                corrected = corrected.add(new Vec3d(face.getDirectionVec()).scale(nearest + 0.00001));
             }
-            position = position.add(new Vec3d(face.getDirectionVec()).scale(nearest + 0.00001));
+            if (!corrected.equals(localPosition)) {
+                position = ship == null ? corrected : ship.transformVector(corrected, TransformType.SUBSPACE_TO_GLOBAL);
+            }
         }
         return position;
     }
+
+    private record Collider(@NotNull AxisAlignedBB box, @Nullable IPhysicsEntity ship) {}
 }
