@@ -3,6 +3,11 @@ package anightdazingzoroark.squirreltweaks.mixin.clearviewglass;
 import anightdazingzoroark.squirreltweaks.client.clearview.ClearviewGlassRenderer;
 import anightdazingzoroark.squirreltweaks.client.clearview.ClearviewPassState;
 import anightdazingzoroark.squirreltweaks.client.clearview.ClearviewRenderLayer;
+import anightdazingzoroark.squirreltweaks.client.headlight.HeadlightLighting;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.Minecraft;
@@ -32,6 +37,18 @@ public class MixinRenderGlobal {
     private int squirrelTweaks$volumeTexture;
     @Unique
     private int squirrelTweaks$fluidTexture;
+
+    @Inject(method = "notifyBlockUpdate", at = @At("HEAD"))
+    private void squirrelTweaks$invalidateHullBlock(@NotNull World world, @NotNull BlockPos pos,
+        @NotNull IBlockState oldState, @NotNull IBlockState newState, int flags, @NotNull CallbackInfo callback) {
+        HeadlightLighting.invalidateHullShadows(world, pos.getX(), pos.getY(), pos.getZ(), pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    @Inject(method = "markBlockRangeForRenderUpdate", at = @At("HEAD"))
+    private void squirrelTweaks$invalidateHullRange(int minX, int minY, int minZ, int maxX, int maxY, int maxZ,
+        @NotNull CallbackInfo callback) {
+        HeadlightLighting.invalidateHullShadows(Minecraft.getMinecraft().world, minX, minY, minZ, maxX, maxY, maxZ);
+    }
 
     @Inject(
         method = "renderBlockLayer(Lnet/minecraft/util/BlockRenderLayer;DILnet/minecraft/entity/Entity;)I",

@@ -73,9 +73,9 @@ void main() {
         vec3 lensOrigin = originRange.xyz - horizontal * emitter.x - vertical * emitter.y;
         vec2 interval = beamInterval(light, eye, ray, sceneDistance);
         if (interval.y > interval.x) {
-            int steps = int(clamp(ceil((interval.y - interval.x) * 4.0), 8.0, 32.0));
+            int steps = int(clamp(ceil((interval.y - interval.x) * 4.0), 8.0, 16.0));
             float stride = (interval.y - interval.x) / float(steps);
-            for (int step = 0; step < 32; step++) {
+            for (int step = 0; step < 16; step++) {
                 if (step >= steps) break;
                 vec3 point = eye + ray * (interval.x + (float(step) + 0.5) * stride);
                 scattering += illumination(point, light) * emitter.z * stride * 0.035;

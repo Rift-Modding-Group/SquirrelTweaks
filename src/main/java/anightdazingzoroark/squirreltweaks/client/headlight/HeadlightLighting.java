@@ -28,12 +28,14 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.ARBTextureFloat;
+import org.lwjgl.opengl.ARBTimerQuery;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.NVFogDistance;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
+import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import valkyrienwarfare.api.IPhysicsEntity;
@@ -55,6 +57,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+/**
+ * WARNING: AI SLOPPAGE. im not a graphics programmer smh i just let codex and gemini do this shit for me
+ * */
 @SideOnly(Side.CLIENT)
 public class HeadlightLighting {
     private static final int SHADOW_SIZE = 32;
@@ -70,6 +75,9 @@ public class HeadlightLighting {
 
     private int program;
     private int atlasTexture;
+    private int[] atlasTextures;
+    private int atlasIndex = -1;
+    private FloatBuffer uploadedAtlas;
     private int atlasHeight;
     private FloatBuffer atlasBuffer;
     private int texturedUniform;
@@ -93,7 +101,27 @@ public class HeadlightLighting {
     private int coneCount;
     private double volumeFarZ;
     private boolean prepared;
+    private int[] profileQueries;
+    private boolean profileRecording;
+    private boolean profilePending;
+    private long profileNext;
+    private long profilePreparationCpu;
+    private long profileDrawCpu;
+    private long profileBeamCpu;
+    private long profileStageStart;
+    private int profileQueryCount;
+    private int profileActiveQuery = -1;
+    private int profileBeamQuery = -1;
+    private int profileEmitters;
+    private int profileGrids;
+    private int shadowGeneration;
+    private int hullGeneration;
+    private int profileWorldInvalidations;
+    private int profileHullInvalidations;
+    private int profilePoseRebuilds;
+    private double profilePoseDelta;
     private final Map<EmitterKey, Shadow> shadows = new HashMap<>();
+    private Map<EmitterKey, Shadow> hullShadows = new HashMap<>();
     private final FloatBuffer matrixBuffer = BufferUtils.createFloatBuffer(16);
     private final ArrayDeque<RenderState> renderStates = new ArrayDeque<>();
 
@@ -105,11 +133,22 @@ public class HeadlightLighting {
         public Cone(@NotNull Vec3d origin, @NotNull Vec3d direction, @NotNull Vec3d horizontal, @NotNull Vec3d vertical, double range, double radius) {
             this(origin, direction, horizontal, vertical, range, radius, 0, 0, 1, true);
         }
+
+        public @NotNull AxisAlignedBB bounds() {
+            Vec3d end = this.origin.add(this.direction.scale(this.range))
+                .subtract(this.horizontal.scale(this.emitterH)).subtract(this.vertical.scale(this.emitterV));
+            double x = this.radius * (Math.abs(this.horizontal.x) + Math.abs(this.vertical.x));
+            double y = this.radius * (Math.abs(this.horizontal.y) + Math.abs(this.vertical.y));
+            double z = this.radius * (Math.abs(this.horizontal.z) + Math.abs(this.vertical.z));
+            return new AxisAlignedBB(Math.min(this.origin.x, end.x - x), Math.min(this.origin.y, end.y - y),
+                Math.min(this.origin.z, end.z - z), Math.max(this.origin.x, end.x + x),
+                Math.max(this.origin.y, end.y + y), Math.max(this.origin.z, end.z + z));
+        }
     }
 
     private record EmitterKey(@NotNull BlockPos source, int sample) {}
 
-    private record Shadow(@NotNull Cone cone, long tick, @NotNull FloatBuffer depths) {}
+    private record Shadow(@NotNull Cone cone, long tick, @NotNull FloatBuffer depths, int generation) {}
 
     private record TraceSpace(
             @Nullable AxisAlignedBB bounds, @NotNull Vec3d start, @NotNull Vec3d forward,
@@ -122,11 +161,39 @@ public class HeadlightLighting {
 
     private record ShadowCell(@Nullable IBlockState state, boolean opaque) {}
 
+    /** Ignores numerical drift only when every shadow ray moves less than 1e-9 blocks. */
+    public static boolean sameShadowPose(@NotNull Cone first, @NotNull Cone second) {
+        if (first.range() != second.range() || first.radius() != second.radius()
+            || first.emitterH() != second.emitterH() || first.emitterV() != second.emitterV()
+            || first.weight() != second.weight() || first.lastEmitter() != second.lastEmitter()) return false;
+        double x = first.origin().x - second.origin().x;
+        double y = first.origin().y - second.origin().y;
+        double z = first.origin().z - second.origin().z;
+        double error = x * x + y * y + z * z;
+        x = first.direction().x - second.direction().x;
+        y = first.direction().y - second.direction().y;
+        z = first.direction().z - second.direction().z;
+        error += (x * x + y * y + z * z) * first.range() * first.range();
+        x = first.horizontal().x - second.horizontal().x;
+        y = first.horizontal().y - second.horizontal().y;
+        z = first.horizontal().z - second.horizontal().z;
+        double horizontalExtent = first.radius() + Math.abs(first.emitterH());
+        error += (x * x + y * y + z * z) * horizontalExtent * horizontalExtent;
+        x = first.vertical().x - second.vertical().x;
+        y = first.vertical().y - second.vertical().y;
+        z = first.vertical().z - second.vertical().z;
+        double verticalExtent = first.radius() + Math.abs(first.emitterV());
+        error += (x * x + y * y + z * z) * verticalExtent * verticalExtent;
+        // Cauchy-Schwarz bounds the squared sum of all four ray displacements by four times this sum.
+        return error <= 2.5E-19;
+    }
+
     public static void prepareFrame() {
         if (SquirrelTweaksConfig.headlight.headlightBrightness == 0) return;
         Minecraft minecraft = Minecraft.getMinecraft();
         HeadlightLighting lighting = get(minecraft.world);
         if (lighting == null) return;
+        lighting.profile(0);
         lighting.prepared = false;
         Framebuffer framebuffer = minecraft.getFramebuffer();
         if (OpenGlHelper.isFramebufferEnabled() && !framebuffer.isStencilEnabled()) {
@@ -152,6 +219,8 @@ public class HeadlightLighting {
         GL13.glActiveTexture(activeTexture);
         lighting.renderStates.push(new RenderState(previousProgram, previousTexture));
         if (!lighting.prepared) {
+            long started = 0;
+            if (lighting.profileRecording) started = System.nanoTime();
             lighting.prepared = true;
             lighting.coneCount = 0;
             Minecraft minecraft = Minecraft.getMinecraft();
@@ -185,6 +254,10 @@ public class HeadlightLighting {
                 if (facing.getAxis() == EnumFacing.Axis.Y) horizontal = new Vec3d(1, 0, 0);
                 else horizontal = direction.crossProduct(new Vec3d(0, 1, 0));
                 Vec3d vertical = direction.crossProduct(horizontal);
+                Vec3d localOrigin = origin;
+                Vec3d localDirection = direction;
+                Vec3d localHorizontal = horizontal;
+                Vec3d localVertical = vertical;
                 if (host != null) {
                     origin = host.transformVector(origin, TransformType.SUBSPACE_TO_GLOBAL);
                     direction = host.rotateVector(direction, TransformType.SUBSPACE_TO_GLOBAL).normalize();
@@ -206,13 +279,40 @@ public class HeadlightLighting {
                     Cone cone = new Cone(emitterOrigin, direction, horizontal, vertical, range, radius,
                         emitterH, emitterV, 0.25, sample == 3);
                     EmitterKey key = new EmitterKey(pos.toImmutable(), sample);
+                    FloatBuffer hullDepths = null;
+                    boolean hullChanged = false;
+                    if (host != null) {
+                        Cone localCone = new Cone(localOrigin.add(localHorizontal.scale(emitterH)).add(localVertical.scale(emitterV)),
+                            localDirection, localHorizontal, localVertical, range, radius,
+                            emitterH, emitterV, 0.25, sample == 3);
+                        Shadow hull = lighting.hullShadows.get(key);
+                        if (hull == null || hull.generation() != lighting.hullGeneration || !hull.cone().equals(localCone)) {
+                            FloatBuffer buffer;
+                            if (hull == null) buffer = BufferUtils.createFloatBuffer(SHADOW_SIZE * SHADOW_SIZE * 12);
+                            else buffer = hull.depths();
+                            traceShadows(world, pos, localCone, List.of(), SHADOW_SIZE, buffer, cells, null, null, true);
+                            if (lighting.profileRecording) lighting.profileGrids++;
+                            hull = new Shadow(localCone, world.getTotalWorldTime(), buffer, lighting.hullGeneration);
+                            lighting.hullShadows.put(key, hull);
+                            hullChanged = true;
+                        }
+                        hullDepths = hull.depths();
+                    }
                     Shadow shadow = lighting.shadows.get(key);
-                    if (shadow == null || shadow.tick() != world.getTotalWorldTime() || !shadow.cone().equals(cone)) {
+                    if (hullChanged || shadow == null || shadow.generation() != lighting.shadowGeneration || !sameShadowPose(shadow.cone(), cone)
+                        || (ships.size() > (host == null ? 0 : 1) && shadow.tick() != world.getTotalWorldTime())) {
+                        if (shadow != null && !sameShadowPose(shadow.cone(), cone)) {
+                            lighting.profilePoseRebuilds++;
+                            double delta = shadow.cone().origin().subtract(cone.origin()).length()
+                                + shadow.cone().direction().subtract(cone.direction()).length() * cone.range();
+                            lighting.profilePoseDelta = Math.max(lighting.profilePoseDelta, delta);
+                        }
                         FloatBuffer buffer;
                         if (shadow == null) buffer = BufferUtils.createFloatBuffer(SHADOW_SIZE * SHADOW_SIZE * 12);
                         else buffer = shadow.depths();
-                        traceShadows(world, pos, cone, ships, SHADOW_SIZE, buffer, cells);
-                        shadow = new Shadow(cone, world.getTotalWorldTime(), buffer);
+                        traceShadows(world, pos, cone, ships, SHADOW_SIZE, buffer, cells, hullDepths, host, false);
+                        if (lighting.profileRecording) lighting.profileGrids++;
+                        shadow = new Shadow(cone, world.getTotalWorldTime(), buffer, lighting.shadowGeneration);
                         lighting.shadows.put(key, shadow);
                     }
                     active.add(key);
@@ -221,6 +321,7 @@ public class HeadlightLighting {
                 }
             }
             lighting.shadows.keySet().retainAll(active);
+            lighting.hullShadows.keySet().retainAll(active);
 
             lighting.coneCount = cones.size();
             if (cones.isEmpty()) return;
@@ -232,7 +333,10 @@ public class HeadlightLighting {
                 lighting.fogUniform = GL20.glGetUniformLocation(lighting.program, "fogMode");
                 lighting.radialFogUniform = GL20.glGetUniformLocation(lighting.program, "radialFog");
                 lighting.litUniform = GL20.glGetUniformLocation(lighting.program, "lit");
-                lighting.atlasTexture = GL11.glGenTextures();
+                lighting.atlasTextures = new int[3];
+                for (int texture = 0; texture < lighting.atlasTextures.length; texture++) {
+                    lighting.atlasTextures[texture] = GL11.glGenTextures();
+                }
             }
             // Three RGBA texels per shadow ray store depth, normal and the bounded hit face.
             int atlasFloats = SHADOW_SIZE * 3 * (SHADOW_SIZE + 1) * cones.size() * 4;
@@ -252,37 +356,13 @@ public class HeadlightLighting {
                 Cone cone = cones.get(i);
                 lighting.volumeFarZ = Math.max(lighting.volumeFarZ, getVolumeFarZ(cone, cameraOrigin, view,
                     SquirrelTweaksConfig.headlight.headlightBrightness));
-                Vec3d relative = cone.origin().subtract(cameraOrigin);
-                Vec3d far = relative.add(cone.direction().scale(cone.range()));
-                AxisAlignedBB bounds = new AxisAlignedBB(relative.x, relative.y, relative.z, far.x, far.y, far.z)
-                    .grow(cone.radius() + 1);
+                AxisAlignedBB bounds = cone.bounds().offset(-cameraOrigin.x, -cameraOrigin.y, -cameraOrigin.z).grow(0.005);
                 if (lightBounds == null) lightBounds = bounds;
                 else lightBounds = lightBounds.union(bounds);
-                atlas.put((float) relative.x).put((float) relative.y).put((float) relative.z).put((float) cone.range());
-                atlas.put((float) cone.direction().x).put((float) cone.direction().y).put((float) cone.direction().z).put((float) cone.radius());
-                atlas.put((float) cone.horizontal().x).put((float) cone.horizontal().y).put((float) cone.horizontal().z).put(0);
-                atlas.put((float) cone.vertical().x).put((float) cone.vertical().y).put((float) cone.vertical().z).put(0);
-                atlas.put((float) cone.emitterH()).put((float) cone.emitterV()).put((float) cone.weight())
-                    .put(cone.lastEmitter() ? 1 : 0);
-                for (int pixel = 5; pixel < SHADOW_SIZE * 3; pixel++) atlas.put(0).put(0).put(0).put(0);
+                writeShadowMetadata(cone, cameraOrigin, depths.get(i), atlas);
             }
             atlas.flip();
-            GL13.glActiveTexture(GL13.GL_TEXTURE4);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, lighting.atlasTexture);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
-            int atlasHeight = (SHADOW_SIZE + 1) * cones.size();
-            if (lighting.atlasHeight != atlasHeight) {
-                GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, ARBTextureFloat.GL_RGBA32F_ARB, SHADOW_SIZE * 3,
-                    atlasHeight, 0, GL11.GL_RGBA, GL11.GL_FLOAT, atlas);
-                lighting.atlasHeight = atlasHeight;
-            } else {
-                GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, SHADOW_SIZE * 3, atlasHeight,
-                    GL11.GL_RGBA, GL11.GL_FLOAT, atlas);
-            }
-            GL13.glActiveTexture(activeTexture);
+            uploadShadowAtlas(lighting, atlas, (SHADOW_SIZE + 1) * cones.size(), activeTexture);
             GL20.glUseProgram(lighting.program);
             GL20.glUniform1i(GL20.glGetUniformLocation(lighting.program, "material"), 0);
             GL20.glUniform1i(GL20.glGetUniformLocation(lighting.program, "lightmap"), 1);
@@ -294,6 +374,7 @@ public class HeadlightLighting {
                 (float) lightBounds.maxX, (float) lightBounds.maxY, (float) lightBounds.maxZ);
             view.invert().get(lighting.matrixBuffer);
             GL20.glUniformMatrix4fv(GL20.glGetUniformLocation(lighting.program, "inverseView"), false, lighting.matrixBuffer);
+            if (lighting.profileRecording) lighting.profilePreparationCpu = System.nanoTime() - started;
         }
         if (lighting.coneCount == 0) return;
         GL13.glActiveTexture(GL13.GL_TEXTURE4);
@@ -306,6 +387,39 @@ public class HeadlightLighting {
         GL20.glUniform1f(GL20.glGetUniformLocation(lighting.program, "brightness"),
             (float) SquirrelTweaksConfig.headlight.headlightBrightness);
         updateDrawState();
+        if (lighting.renderStates.size() == 1) lighting.profile(1);
+    }
+
+    /** Reuses unchanged atlas contents and rotates storage while previous draws can still sample it. */
+    public static void uploadShadowAtlas(@NotNull HeadlightLighting lighting, @NotNull FloatBuffer atlas,
+                                         int atlasHeight, int activeTexture) {
+        if (lighting.uploadedAtlas == null || lighting.uploadedAtlas.remaining() != atlas.remaining()
+            || lighting.uploadedAtlas.mismatch(atlas) >= 0) {
+            lighting.atlasIndex = (lighting.atlasIndex + 1) % lighting.atlasTextures.length;
+            lighting.atlasTexture = lighting.atlasTextures[lighting.atlasIndex];
+            GL13.glActiveTexture(GL13.GL_TEXTURE4);
+            if (lighting.atlasHeight != atlasHeight) {
+                for (int texture : lighting.atlasTextures) {
+                    GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
+                    GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+                    GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+                    GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+                    GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+                    GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, ARBTextureFloat.GL_RGBA32F_ARB, SHADOW_SIZE * 3,
+                        atlasHeight, 0, GL11.GL_RGBA, GL11.GL_FLOAT, (java.nio.ByteBuffer) null);
+                }
+                lighting.atlasHeight = atlasHeight;
+            }
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, lighting.atlasTexture);
+            GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, SHADOW_SIZE * 3, atlasHeight,
+                GL11.GL_RGBA, GL11.GL_FLOAT, atlas);
+            if (lighting.uploadedAtlas == null || lighting.uploadedAtlas.capacity() < atlas.remaining()) {
+                lighting.uploadedAtlas = BufferUtils.createFloatBuffer(atlas.remaining());
+            }
+            lighting.uploadedAtlas.clear();
+            lighting.uploadedAtlas.put(atlas.duplicate()).flip();
+            GL13.glActiveTexture(activeTexture);
+        }
     }
 
     public static void end() {
@@ -313,6 +427,7 @@ public class HeadlightLighting {
         HeadlightLighting lighting = get(Minecraft.getMinecraft().world);
         if (lighting == null) return;
         RenderState state = lighting.renderStates.pop();
+        if (lighting.renderStates.isEmpty()) lighting.profile(2);
         GL20.glUseProgram(state.program());
         int activeTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
         GL13.glActiveTexture(GL13.GL_TEXTURE4);
@@ -365,6 +480,7 @@ public class HeadlightLighting {
         HeadlightLighting lighting = get(Minecraft.getMinecraft().world);
         if (lighting == null) return;
         if (!lighting.prepared || lighting.coneCount == 0 || lighting.volumeFarZ <= 0) return;
+        lighting.profile(3);
         int previousProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         int previousFramebuffer = GL11.glGetInteger(GL30.GL_FRAMEBUFFER_BINDING);
         int previousActiveTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
@@ -477,6 +593,7 @@ public class HeadlightLighting {
             GL20.glUseProgram(previousProgram);
             GL11.glPopAttrib();
             GL13.glActiveTexture(previousActiveTexture);
+            lighting.profile(4);
             return;
         }
         OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, previousFramebuffer);
@@ -531,18 +648,106 @@ public class HeadlightLighting {
         GL20.glUseProgram(previousProgram);
         GL11.glPopAttrib();
         GL13.glActiveTexture(previousActiveTexture);
+        lighting.profile(4);
+    }
+
+    /** Samples one frame per second and reads GPU timestamps only after their results are available. */
+    public void profile(int stage) {
+        long now = System.nanoTime();
+        if (stage == 0) {
+            this.profileRecording = false;
+            if (this.profilePending) {
+                if (this.profileQueryCount > 0 && GL15.glGetQueryObjecti(
+                    this.profileQueries[this.profileQueryCount - 1], GL15.GL_QUERY_RESULT_AVAILABLE) == 0) return;
+                long draw = 0;
+                long beam = 0;
+                for (int query = 0; query < this.profileQueryCount; query += 2) {
+                    long elapsed = ARBTimerQuery.glGetQueryObjectui64(this.profileQueries[query + 1], GL15.GL_QUERY_RESULT)
+                        - ARBTimerQuery.glGetQueryObjectui64(this.profileQueries[query], GL15.GL_QUERY_RESULT);
+                    if (query == this.profileBeamQuery) beam = elapsed;
+                    else draw += elapsed;
+                }
+                String drawGpu = "unavailable";
+                String beamGpu = "unavailable";
+                if (this.profileQueryCount > 0) drawGpu = Double.toString(draw / 1_000_000D);
+                if (this.profileBeamQuery >= 0) beamGpu = Double.toString(beam / 1_000_000D);
+                SquirrelTweaks.LOGGER.info("[HeadlightPerf] fps={} emitters={} grids={} CPU-ms(prep/draw/beam)={}/{}/{} GPU-ms(draw/beam)={}/{}",
+                    Minecraft.getDebugFPS(), this.profileEmitters, this.profileGrids,
+                    this.profilePreparationCpu / 1_000_000D, this.profileDrawCpu / 1_000_000D,
+                    this.profileBeamCpu / 1_000_000D, drawGpu, beamGpu);
+                SquirrelTweaks.LOGGER.info("[HeadlightCache] invalidations(world/hull/pose)={}/{}/{} maxPoseDelta={}",
+                    this.profileWorldInvalidations, this.profileHullInvalidations, this.profilePoseRebuilds, this.profilePoseDelta);
+                this.profileWorldInvalidations = 0;
+                this.profileHullInvalidations = 0;
+                this.profilePoseRebuilds = 0;
+                this.profilePoseDelta = 0;
+                this.profilePending = false;
+            }
+            if (now < this.profileNext) return;
+            this.profileNext = now + 1_000_000_000L;
+            this.profileRecording = true;
+            this.profilePreparationCpu = 0;
+            this.profileDrawCpu = 0;
+            this.profileBeamCpu = 0;
+            this.profileStageStart = 0;
+            this.profileQueryCount = 0;
+            this.profileActiveQuery = -1;
+            this.profileBeamQuery = -1;
+            this.profileGrids = 0;
+            return;
+        }
+        if (!this.profileRecording) return;
+        if (stage == 1 || stage == 3) {
+            this.profileStageStart = now;
+            if (this.profileQueries == null && (GL.getCapabilities().OpenGL33 || GL.getCapabilities().GL_ARB_timer_query)) {
+                this.profileQueries = new int[64];
+                for (int query = 0; query < this.profileQueries.length; query++) this.profileQueries[query] = GL15.glGenQueries();
+            }
+            if (this.profileQueries != null && this.profileQueryCount + 2 <= this.profileQueries.length) {
+                this.profileActiveQuery = this.profileQueryCount;
+                this.profileQueryCount += 2;
+                ARBTimerQuery.glQueryCounter(this.profileQueries[this.profileActiveQuery], ARBTimerQuery.GL_TIMESTAMP);
+            }
+            if (stage == 3) this.profileBeamQuery = this.profileActiveQuery;
+        } else if (this.profileStageStart != 0) {
+            long elapsed = now - this.profileStageStart;
+            if (stage == 2) this.profileDrawCpu += elapsed;
+            else this.profileBeamCpu = elapsed;
+            this.profileStageStart = 0;
+            if (this.profileActiveQuery >= 0) {
+                ARBTimerQuery.glQueryCounter(this.profileQueries[this.profileActiveQuery + 1], ARBTimerQuery.GL_TIMESTAMP);
+                this.profileActiveQuery = -1;
+            }
+            if (stage == 4) {
+                this.profileEmitters = this.coneCount;
+                this.profileRecording = false;
+                this.profilePending = true;
+            }
+        }
     }
 
     public static void unload(@NotNull World world) {
         HeadlightLighting lighting = get(world);
         if (lighting == null) return;
         lighting.shadows.clear();
+        lighting.hullShadows.clear();
         lighting.prepared = false;
         lighting.coneCount = 0;
         lighting.volumeFarZ = 0;
+        if (lighting.profileQueries != null) {
+            for (int query : lighting.profileQueries) GL15.glDeleteQueries(query);
+            lighting.profileQueries = null;
+        }
+        lighting.profileRecording = false;
+        lighting.profilePending = false;
+        lighting.profileQueryCount = 0;
+        lighting.profileNext = 0;
         if (lighting.program == 0) return;
         GL20.glDeleteProgram(lighting.program);
-        GL11.glDeleteTextures(lighting.atlasTexture);
+        for (int texture : lighting.atlasTextures) GL11.glDeleteTextures(texture);
+        lighting.atlasTextures = null;
+        lighting.atlasIndex = -1;
+        lighting.uploadedAtlas = null;
         GL20.glDeleteProgram(lighting.volumeProgram);
         GL11.glDeleteTextures(lighting.depthTexture);
         GL11.glDeleteTextures(lighting.volumeTexture);
@@ -634,22 +839,111 @@ public class HeadlightLighting {
         return -originZ + Math.max(0, -directionZ * cone.range()) + radius * Math.hypot(horizontalZ, verticalZ);
     }
 
+    /** Writes the emitter and conservative shadow regions into the atlas's existing metadata row. */
+    public static void writeShadowMetadata(@NotNull Cone cone, @NotNull Vec3d cameraOrigin,
+                                           @NotNull FloatBuffer shadows, @NotNull FloatBuffer atlas) {
+        Vec3d relative = cone.origin().subtract(cameraOrigin);
+        atlas.put((float) relative.x).put((float) relative.y).put((float) relative.z).put((float) cone.range());
+        atlas.put((float) cone.direction().x).put((float) cone.direction().y).put((float) cone.direction().z).put((float) cone.radius());
+        atlas.put((float) cone.horizontal().x).put((float) cone.horizontal().y).put((float) cone.horizontal().z).put(0);
+        atlas.put((float) cone.vertical().x).put((float) cone.vertical().y).put((float) cone.vertical().z).put(0);
+        atlas.put((float) cone.emitterH()).put((float) cone.emitterV()).put((float) cone.weight())
+            .put(cone.lastEmitter() ? 1 : 0);
+        float[] lowerBounds = new float[SHADOW_SIZE * SHADOW_SIZE];
+        for (int cell = 0; cell < lowerBounds.length; cell++) {
+            int offset = cell * 12;
+            float lower = shadows.get(offset);
+            float nx = shadows.get(offset + 1);
+            float ny = shadows.get(offset + 2);
+            float nz = shadows.get(offset + 3);
+            if (nx * nx + ny * ny + nz * nz > 0.5F) {
+                float tangentZ = shadows.get(offset + 10);
+                float bitangentZ = nx * shadows.get(offset + 9) - ny * shadows.get(offset + 8);
+                lower = Math.min(lower, shadows.get(offset + 6)
+                    - Math.abs(tangentZ) * shadows.get(offset + 7) - Math.abs(bitangentZ) * shadows.get(offset + 11));
+            }
+            lowerBounds[cell] = lower;
+        }
+        for (int regionY = 0; regionY < 8; regionY++) {
+            for (int regionX = 0; regionX < 8; regionX++) {
+                int reference = (regionY * 4 * SHADOW_SIZE + regionX * 4) * 12;
+                float nx = shadows.get(reference + 1);
+                float ny = shadows.get(reference + 2);
+                float nz = shadows.get(reference + 3);
+                boolean hasFace = nx * nx + ny * ny + nz * nz > 0.5F;
+                boolean same = true;
+                // An axis-aligned plane makes the shader's signed-distance calculation identical for every face.
+                boolean samePlane = Math.abs(nx) + Math.abs(ny) + Math.abs(nz) == 1F
+                    && (Math.abs(nx) == 1F || Math.abs(ny) == 1F || Math.abs(nz) == 1F);
+                float plane = nx * shadows.get(reference + 4) + ny * shadows.get(reference + 5)
+                    + nz * shadows.get(reference + 6);
+                float lower = Float.MAX_VALUE;
+                // Include adjacent cells so bilinear shadow footprints remain inside the region.
+                for (int y = regionY * 4 - 1; y < regionY * 4 + 5; y++) {
+                    for (int x = regionX * 4 - 1; x < regionX * 4 + 5; x++) {
+                        int cell = Math.clamp(y, 0, SHADOW_SIZE - 1) * SHADOW_SIZE + Math.clamp(x, 0, SHADOW_SIZE - 1);
+                        lower = Math.min(lower, lowerBounds[cell]);
+                        if (samePlane && (shadows.get(cell * 12 + 1) != nx || shadows.get(cell * 12 + 2) != ny
+                            || shadows.get(cell * 12 + 3) != nz || nx * shadows.get(cell * 12 + 4)
+                            + ny * shadows.get(cell * 12 + 5) + nz * shadows.get(cell * 12 + 6) != plane)) samePlane = false;
+                        if (!same) continue;
+                        int component = hasFace ? 1 : 0;
+                        int end = hasFace ? 12 : 4;
+                        for (; component < end; component++) {
+                            if (shadows.get(cell * 12 + component) != shadows.get(reference + component)) {
+                                same = false;
+                                break;
+                            }
+                        }
+                    }
+                }
+                atlas.put(lower);
+                if (same && hasFace) atlas.put(regionX * 4).put(regionY * 4).put(1);
+                else if (same) atlas.put(shadows.get(reference)).put(0).put(2);
+                else if (samePlane) atlas.put(regionX * 4).put(regionY * 4).put(-1);
+                else atlas.put(0).put(0).put(0);
+            }
+        }
+        for (int pixel = 69; pixel < SHADOW_SIZE * 3; pixel++) atlas.put(0).put(0).put(0).put(0);
+    }
+
+    public static void invalidateHullShadows(@Nullable World world, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        HeadlightLighting lighting = get(world);
+        if (lighting == null) return;
+        if (!lighting.shadows.isEmpty()) lighting.profileWorldInvalidations++;
+        lighting.shadowGeneration++;
+        if (!RiftedValkyriumAPI.isPosInShipyard(world, new BlockPos(minX, minY, minZ))
+            && !RiftedValkyriumAPI.isPosInShipyard(world, new BlockPos(maxX, maxY, maxZ))) return;
+        if (!lighting.hullShadows.isEmpty()) lighting.profileHullInvalidations++;
+        lighting.hullGeneration++;
+    }
+
+    public static void invalidateWorldShadows(@Nullable World world) {
+        HeadlightLighting lighting = get(world);
+        if (lighting != null) lighting.shadowGeneration++;
+    }
+
     /** Twelve floats per ray: depth/normal, face center/half width and tangent/half height in the cone basis. */
     public static void traceShadows(@NotNull World world, @NotNull BlockPos source, @NotNull Cone cone,
                                     @NotNull List<IPhysicsEntity> ships, int size, @NotNull FloatBuffer depths) {
-        traceShadows(world, source, cone, ships, size, depths, new Long2ObjectOpenHashMap<>());
+        traceShadows(world, source, cone, ships, size, depths, null, null);
+    }
+
+    public static void traceShadows(@NotNull World world, @NotNull BlockPos source, @NotNull Cone cone,
+                                    @NotNull List<IPhysicsEntity> ships, int size, @NotNull FloatBuffer depths,
+                                    @Nullable FloatBuffer hullDepths, @Nullable IPhysicsEntity host) {
+        traceShadows(world, source, cone, ships, size, depths, new Long2ObjectOpenHashMap<>(), hullDepths, host, false);
     }
 
     private static void traceShadows(@NotNull World world, @NotNull BlockPos source, @NotNull Cone cone,
                                      @NotNull List<IPhysicsEntity> ships, int size, @NotNull FloatBuffer depths,
-                                     @NotNull Long2ObjectMap<ShadowCell> cells) {
+                                     @NotNull Long2ObjectMap<ShadowCell> cells,
+                                     @Nullable FloatBuffer hullDepths, @Nullable IPhysicsEntity host, boolean localHull) {
         depths.clear();
         List<TraceSpace> spaces = new ArrayList<>();
-        spaces.add(new TraceSpace(null, cone.origin(), cone.direction(), cone.horizontal(), cone.vertical(), null));
-        Vec3d coneEnd = cone.origin().add(cone.direction().scale(cone.range()));
-        AxisAlignedBB coneBounds = new AxisAlignedBB(cone.origin().x, cone.origin().y, cone.origin().z,
-            coneEnd.x, coneEnd.y, coneEnd.z).grow(cone.radius() * Math.sqrt(2) + 1);
+        AxisAlignedBB coneBounds = cone.bounds().grow(1);
         for (IPhysicsEntity ship : ships) {
+            if (ship == host) continue;
             AxisAlignedBB bounds = ship.getShipData().getShipBB();
             if (!bounds.intersects(coneBounds)) continue;
             spaces.add(new TraceSpace(bounds.grow(1),
@@ -658,6 +952,8 @@ public class HeadlightLighting {
                 ship.rotateVector(cone.horizontal(), TransformType.GLOBAL_TO_SUBSPACE),
                 ship.rotateVector(cone.vertical(), TransformType.GLOBAL_TO_SUBSPACE), ship));
         }
+        // Hull hits bound the world ray, avoiding terrain checks behind the ship's own shadow.
+        spaces.add(new TraceSpace(null, cone.origin(), cone.direction(), cone.horizontal(), cone.vertical(), null));
         for (int y = 0; y < size; y++) {
             for (int x = 0; x < size; x++) {
                 double u = ((x + 0.5) * 2 / size - 1) * cone.radius() - cone.emitterH();
@@ -666,7 +962,9 @@ public class HeadlightLighting {
                     cone.origin().x + cone.direction().x * cone.range() + cone.horizontal().x * u + cone.vertical().x * v,
                     cone.origin().y + cone.direction().y * cone.range() + cone.horizontal().y * u + cone.vertical().y * v,
                     cone.origin().z + cone.direction().z * cone.range() + cone.horizontal().z * u + cone.vertical().z * v);
+                int offset = (y * size + x) * 12;
                 double distance = cone.range();
+                if (hullDepths != null) distance = hullDepths.get(offset);
                 Vec3d hitNormal = Vec3d.ZERO;
                 Vec3d faceCenter = Vec3d.ZERO;
                 Vec3d faceTangent = Vec3d.ZERO;
@@ -684,14 +982,27 @@ public class HeadlightLighting {
                             space.start().y + space.forward().y * cone.range() + space.horizontal().y * u + space.vertical().y * v,
                             space.start().z + space.forward().z * cone.range() + space.horizontal().z * u + space.vertical().z * v);
                     }
-                    ShadowHit candidate = traceOpaque(world, source, space.start(), localEnd, space.ship() == null, cells);
+                    if (distance < cone.range()) {
+                        double fraction = distance / cone.range();
+                        localEnd = new Vec3d(
+                            space.start().x + (localEnd.x - space.start().x) * fraction,
+                            space.start().y + (localEnd.y - space.start().y) * fraction,
+                            space.start().z + (localEnd.z - space.start().z) * fraction);
+                    }
+                    ShadowHit candidate = traceOpaque(world, source, space.start(), localEnd, space.ship() == null && !localHull, cells);
                     if (candidate == null) continue;
-                    double fraction = space.start().distanceTo(candidate.point()) / space.start().distanceTo(localEnd);
-                    if (fraction * cone.range() < distance) {
-                        distance = fraction * cone.range();
+                    double along = (candidate.point().x - space.start().x) * space.forward().x
+                        + (candidate.point().y - space.start().y) * space.forward().y
+                        + (candidate.point().z - space.start().z) * space.forward().z;
+                    if (along < distance) {
+                        distance = along;
                         nearest = candidate;
                         nearestSpace = space;
                     }
+                }
+                if (nearest == null && hullDepths != null) {
+                    for (int component = 0; component < 12; component++) depths.put(hullDepths.get(offset + component));
+                    continue;
                 }
                 if (nearest != null && nearest.face() != null && nearest.state() != null) {
                     IBlockState state = nearest.state();
@@ -721,26 +1032,22 @@ public class HeadlightLighting {
                         }
                     }
                     Vec3d normal = new Vec3d(nearest.face().getDirectionVec());
-                    if (nearestSpace.ship() != null) {
-                        normal = nearestSpace.ship().rotateVector(normal, TransformType.SUBSPACE_TO_GLOBAL).normalize();
-                        tangent = nearestSpace.ship().rotateVector(tangent, TransformType.SUBSPACE_TO_GLOBAL).normalize();
-                        center = nearestSpace.ship().transformVector(center, TransformType.SUBSPACE_TO_GLOBAL);
-                    }
+                    // Dot products are rotation invariant; keep hits in their trace space.
                     hitNormal = new Vec3d(
-                            normal.dotProduct(cone.horizontal()),
-                            normal.dotProduct(cone.vertical()),
-                            normal.dotProduct(cone.direction())
+                            normal.dotProduct(nearestSpace.horizontal()),
+                            normal.dotProduct(nearestSpace.vertical()),
+                            normal.dotProduct(nearestSpace.forward())
                     );
-                    Vec3d relativeCenter = center.subtract(cone.origin());
+                    Vec3d relativeCenter = center.subtract(nearestSpace.start());
                     faceCenter = new Vec3d(
-                            relativeCenter.dotProduct(cone.horizontal()),
-                            relativeCenter.dotProduct(cone.vertical()),
-                            relativeCenter.dotProduct(cone.direction())
+                            relativeCenter.dotProduct(nearestSpace.horizontal()),
+                            relativeCenter.dotProduct(nearestSpace.vertical()),
+                            relativeCenter.dotProduct(nearestSpace.forward())
                     );
                     faceTangent = new Vec3d(
-                            tangent.dotProduct(cone.horizontal()),
-                            tangent.dotProduct(cone.vertical()),
-                            tangent.dotProduct(cone.direction())
+                            tangent.dotProduct(nearestSpace.horizontal()),
+                            tangent.dotProduct(nearestSpace.vertical()),
+                            tangent.dotProduct(nearestSpace.forward())
                     );
                 }
                 depths.put((float) distance).put((float) hitNormal.x).put((float) hitNormal.y).put((float) hitNormal.z);

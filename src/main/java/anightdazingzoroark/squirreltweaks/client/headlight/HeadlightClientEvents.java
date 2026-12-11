@@ -7,6 +7,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.event.world.WorldEvent;
+import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
@@ -33,6 +34,11 @@ public class HeadlightClientEvents {
     @SubscribeEvent
     public void onRenderWorldLast(@NotNull RenderWorldLastEvent event) {
         HeadlightLighting.renderVolume();
+    }
+
+    @SubscribeEvent
+    public void onChunkChange(@NotNull ChunkEvent event) {
+        HeadlightLighting.invalidateWorldShadows(event.getWorld());
     }
 
     @SubscribeEvent
