@@ -1,7 +1,6 @@
 package anightdazingzoroark.squirreltweaks.client.headlight;
 
 import anightdazingzoroark.squirreltweaks.SquirrelTweaksConfig;
-import anightdazingzoroark.squirreltweaks.SquirrelTweaks;
 import anightdazingzoroark.squirreltweaks.server.blocks.HeadlightBlock;
 import anightdazingzoroark.squirreltweaks.server.tileentities.HeadlightTileEntity;
 import net.minecraft.block.state.IBlockState;
@@ -28,14 +27,12 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.ARBTextureFloat;
-import org.lwjgl.opengl.ARBTimerQuery;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.NVFogDistance;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
-import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import valkyrienwarfare.api.IPhysicsEntity;
@@ -101,25 +98,8 @@ public class HeadlightLighting {
     private int coneCount;
     private double volumeFarZ;
     private boolean prepared;
-    private int[] profileQueries;
-    private boolean profileRecording;
-    private boolean profilePending;
-    private long profileNext;
-    private long profilePreparationCpu;
-    private long profileDrawCpu;
-    private long profileBeamCpu;
-    private long profileStageStart;
-    private int profileQueryCount;
-    private int profileActiveQuery = -1;
-    private int profileBeamQuery = -1;
-    private int profileEmitters;
-    private int profileGrids;
     private int shadowGeneration;
     private int hullGeneration;
-    private int profileWorldInvalidations;
-    private int profileHullInvalidations;
-    private int profilePoseRebuilds;
-    private double profilePoseDelta;
     private final Map<EmitterKey, Shadow> shadows = new HashMap<>();
     private final Map<EmitterKey, Shadow> hullShadows = new HashMap<>();
     private final FloatBuffer matrixBuffer = BufferUtils.createFloatBuffer(16);
@@ -159,7 +139,6 @@ public class HeadlightLighting {
         Minecraft minecraft = Minecraft.getMinecraft();
         HeadlightLighting lighting = get(minecraft.world);
         if (lighting == null) return;
-        lighting.profile(0);
         lighting.prepared = false;
         Framebuffer framebuffer = minecraft.getFramebuffer();
         if (OpenGlHelper.isFramebufferEnabled() && !framebuffer.isStencilEnabled()) {
@@ -185,8 +164,6 @@ public class HeadlightLighting {
         GL13.glActiveTexture(activeTexture);
         lighting.renderStates.push(new RenderState(previousProgram, previousTexture));
         if (!lighting.prepared) {
-            long started = 0;
-            if (lighting.profileRecording) started = System.nanoTime();
             lighting.prepared = true;
             lighting.coneCount = 0;
             Minecraft minecraft = Minecraft.getMinecraft();
@@ -257,7 +234,6 @@ public class HeadlightLighting {
                             if (hull == null) buffer = BufferUtils.createFloatBuffer(SHADOW_SIZE * SHADOW_SIZE * 12);
                             else buffer = hull.depths();
                             traceShadows(world, pos, localCone, List.of(), SHADOW_SIZE, buffer, cells, null, null, true);
-                            if (lighting.profileRecording) lighting.profileGrids++;
                             hull = new Shadow(localCone, world.getTotalWorldTime(), buffer, lighting.hullGeneration);
                             lighting.hullShadows.put(key, hull);
                             hullChanged = true;
@@ -267,17 +243,10 @@ public class HeadlightLighting {
                     Shadow shadow = lighting.shadows.get(key);
                     if (hullChanged || shadow == null || shadow.generation() != lighting.shadowGeneration || !sameShadowPose(shadow.cone(), cone)
                         || (ships.size() > (host == null ? 0 : 1) && shadow.tick() != world.getTotalWorldTime())) {
-                        if (shadow != null && !sameShadowPose(shadow.cone(), cone)) {
-                            lighting.profilePoseRebuilds++;
-                            double delta = shadow.cone().origin().subtract(cone.origin()).length()
-                                + shadow.cone().direction().subtract(cone.direction()).length() * cone.range();
-                            lighting.profilePoseDelta = Math.max(lighting.profilePoseDelta, delta);
-                        }
                         FloatBuffer buffer;
                         if (shadow == null) buffer = BufferUtils.createFloatBuffer(SHADOW_SIZE * SHADOW_SIZE * 12);
                         else buffer = shadow.depths();
                         traceShadows(world, pos, cone, ships, SHADOW_SIZE, buffer, cells, hullDepths, host, false);
-                        if (lighting.profileRecording) lighting.profileGrids++;
                         shadow = new Shadow(cone, world.getTotalWorldTime(), buffer, lighting.shadowGeneration);
                         lighting.shadows.put(key, shadow);
                     }
@@ -293,7 +262,6 @@ public class HeadlightLighting {
             if (cones.isEmpty()) return;
             if (lighting.program == 0) {
                 lighting.program = createProgram("headlight.vert", "headlight.frag");
-                SquirrelTweaks.LOGGER.info("[HeadlightDiag] terrainShader={} emitters={}", lighting.program, cones.size());
                 lighting.texturedUniform = GL20.glGetUniformLocation(lighting.program, "textured");
                 lighting.lightmappedUniform = GL20.glGetUniformLocation(lighting.program, "lightmapped");
                 lighting.fogUniform = GL20.glGetUniformLocation(lighting.program, "fogMode");
@@ -340,7 +308,6 @@ public class HeadlightLighting {
                 (float) lightBounds.maxX, (float) lightBounds.maxY, (float) lightBounds.maxZ);
             view.invert().get(lighting.matrixBuffer);
             GL20.glUniformMatrix4fv(GL20.glGetUniformLocation(lighting.program, "inverseView"), false, lighting.matrixBuffer);
-            if (lighting.profileRecording) lighting.profilePreparationCpu = System.nanoTime() - started;
         }
         if (lighting.coneCount == 0) return;
         GL13.glActiveTexture(GL13.GL_TEXTURE4);
@@ -353,7 +320,6 @@ public class HeadlightLighting {
         GL20.glUniform1f(GL20.glGetUniformLocation(lighting.program, "brightness"),
             (float) SquirrelTweaksConfig.headlight.headlightBrightness);
         updateDrawState();
-        if (lighting.renderStates.size() == 1) lighting.profile(1);
     }
 
     /**
@@ -395,7 +361,6 @@ public class HeadlightLighting {
         HeadlightLighting lighting = get(Minecraft.getMinecraft().world);
         if (lighting == null) return;
         RenderState state = lighting.renderStates.pop();
-        if (lighting.renderStates.isEmpty()) lighting.profile(2);
         GL20.glUseProgram(state.program());
         int activeTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
         GL13.glActiveTexture(GL13.GL_TEXTURE4);
@@ -448,7 +413,6 @@ public class HeadlightLighting {
         HeadlightLighting lighting = get(Minecraft.getMinecraft().world);
         if (lighting == null) return;
         if (!lighting.prepared || lighting.coneCount == 0 || lighting.volumeFarZ <= 0) return;
-        lighting.profile(3);
         int previousProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         int previousFramebuffer = GL11.glGetInteger(GL30.GL_FRAMEBUFFER_BINDING);
         int previousActiveTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
@@ -561,7 +525,6 @@ public class HeadlightLighting {
             GL20.glUseProgram(previousProgram);
             GL11.glPopAttrib();
             GL13.glActiveTexture(previousActiveTexture);
-            lighting.profile(4);
             return;
         }
         OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, previousFramebuffer);
@@ -616,84 +579,6 @@ public class HeadlightLighting {
         GL20.glUseProgram(previousProgram);
         GL11.glPopAttrib();
         GL13.glActiveTexture(previousActiveTexture);
-        lighting.profile(4);
-    }
-
-    /**
-     * Samples one frame per second and reads GPU timestamps only after their results are available.
-     * */
-    public void profile(int stage) {
-        long now = System.nanoTime();
-        if (stage == 0) {
-            this.profileRecording = false;
-            if (this.profilePending) {
-                if (this.profileQueryCount > 0 && GL15.glGetQueryObjecti(
-                    this.profileQueries[this.profileQueryCount - 1], GL15.GL_QUERY_RESULT_AVAILABLE) == 0) return;
-                long draw = 0;
-                long beam = 0;
-                for (int query = 0; query < this.profileQueryCount; query += 2) {
-                    long elapsed = ARBTimerQuery.glGetQueryObjectui64(this.profileQueries[query + 1], GL15.GL_QUERY_RESULT)
-                        - ARBTimerQuery.glGetQueryObjectui64(this.profileQueries[query], GL15.GL_QUERY_RESULT);
-                    if (query == this.profileBeamQuery) beam = elapsed;
-                    else draw += elapsed;
-                }
-                String drawGpu = "unavailable";
-                String beamGpu = "unavailable";
-                if (this.profileQueryCount > 0) drawGpu = Double.toString(draw / 1_000_000D);
-                if (this.profileBeamQuery >= 0) beamGpu = Double.toString(beam / 1_000_000D);
-                SquirrelTweaks.LOGGER.info("[HeadlightPerf] fps={} emitters={} grids={} CPU-ms(prep/draw/beam)={}/{}/{} GPU-ms(draw/beam)={}/{}",
-                    Minecraft.getDebugFPS(), this.profileEmitters, this.profileGrids,
-                    this.profilePreparationCpu / 1_000_000D, this.profileDrawCpu / 1_000_000D,
-                    this.profileBeamCpu / 1_000_000D, drawGpu, beamGpu);
-                SquirrelTweaks.LOGGER.info("[HeadlightCache] invalidations(world/hull/pose)={}/{}/{} maxPoseDelta={}",
-                    this.profileWorldInvalidations, this.profileHullInvalidations, this.profilePoseRebuilds, this.profilePoseDelta);
-                this.profileWorldInvalidations = 0;
-                this.profileHullInvalidations = 0;
-                this.profilePoseRebuilds = 0;
-                this.profilePoseDelta = 0;
-                this.profilePending = false;
-            }
-            if (now < this.profileNext) return;
-            this.profileNext = now + 1_000_000_000L;
-            this.profileRecording = true;
-            this.profilePreparationCpu = 0;
-            this.profileDrawCpu = 0;
-            this.profileBeamCpu = 0;
-            this.profileStageStart = 0;
-            this.profileQueryCount = 0;
-            this.profileActiveQuery = -1;
-            this.profileBeamQuery = -1;
-            this.profileGrids = 0;
-            return;
-        }
-        if (!this.profileRecording) return;
-        if (stage == 1 || stage == 3) {
-            this.profileStageStart = now;
-            if (this.profileQueries == null && (GL.getCapabilities().OpenGL33 || GL.getCapabilities().GL_ARB_timer_query)) {
-                this.profileQueries = new int[64];
-                for (int query = 0; query < this.profileQueries.length; query++) this.profileQueries[query] = GL15.glGenQueries();
-            }
-            if (this.profileQueries != null && this.profileQueryCount + 2 <= this.profileQueries.length) {
-                this.profileActiveQuery = this.profileQueryCount;
-                this.profileQueryCount += 2;
-                ARBTimerQuery.glQueryCounter(this.profileQueries[this.profileActiveQuery], ARBTimerQuery.GL_TIMESTAMP);
-            }
-            if (stage == 3) this.profileBeamQuery = this.profileActiveQuery;
-        } else if (this.profileStageStart != 0) {
-            long elapsed = now - this.profileStageStart;
-            if (stage == 2) this.profileDrawCpu += elapsed;
-            else this.profileBeamCpu = elapsed;
-            this.profileStageStart = 0;
-            if (this.profileActiveQuery >= 0) {
-                ARBTimerQuery.glQueryCounter(this.profileQueries[this.profileActiveQuery + 1], ARBTimerQuery.GL_TIMESTAMP);
-                this.profileActiveQuery = -1;
-            }
-            if (stage == 4) {
-                this.profileEmitters = this.coneCount;
-                this.profileRecording = false;
-                this.profilePending = true;
-            }
-        }
     }
 
     public static void unload(@NotNull World world) {
@@ -704,14 +589,6 @@ public class HeadlightLighting {
         lighting.prepared = false;
         lighting.coneCount = 0;
         lighting.volumeFarZ = 0;
-        if (lighting.profileQueries != null) {
-            for (int query : lighting.profileQueries) GL15.glDeleteQueries(query);
-            lighting.profileQueries = null;
-        }
-        lighting.profileRecording = false;
-        lighting.profilePending = false;
-        lighting.profileQueryCount = 0;
-        lighting.profileNext = 0;
         if (lighting.program == 0) return;
         GL20.glDeleteProgram(lighting.program);
         for (int texture : lighting.atlasTextures) GL11.glDeleteTextures(texture);
@@ -885,11 +762,9 @@ public class HeadlightLighting {
     public static void invalidateHullShadows(@Nullable World world, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
         HeadlightLighting lighting = get(world);
         if (lighting == null) return;
-        if (!lighting.shadows.isEmpty()) lighting.profileWorldInvalidations++;
         lighting.shadowGeneration++;
         if (!RiftedValkyriumAPI.isPosInShipyard(world, new BlockPos(minX, minY, minZ))
             && !RiftedValkyriumAPI.isPosInShipyard(world, new BlockPos(maxX, maxY, maxZ))) return;
-        if (!lighting.hullShadows.isEmpty()) lighting.profileHullInvalidations++;
         lighting.hullGeneration++;
     }
 
