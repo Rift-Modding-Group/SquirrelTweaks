@@ -14,9 +14,7 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
     modid = SquirrelTweaks.MODID,
     name = SquirrelTweaks.MODNAME,
     version = SquirrelTweaks.MODVERSION,
-    dependencies = "after:valkyrienskies@[2.3.0,);"
-        + "after:riftlib@[2.4.0,);"
-        + "after:betterwithmods"
+    dependencies = "after:valkyrienskies@[2.3.0,);" + "after:riftlib@[2.4.0,);" + "after:betterwithmods"
 )
 public class SquirrelTweaks {
     public static final String MODID = "squirreltweaks";

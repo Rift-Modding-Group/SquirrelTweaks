@@ -37,6 +37,7 @@ import org.jetbrains.annotations.NotNull;
 
 @SideOnly(Side.CLIENT)
 public class ClientEvents {
+    //for the custom creative tab icon
     @SubscribeEvent
     public void onDrawForeground(@NotNull GuiContainerEvent.DrawForeground event) {
         if (!(event.getGuiContainer() instanceof GuiContainerCreative gui)) return;
@@ -57,7 +58,7 @@ public class ClientEvents {
             GlStateManager.disableLighting();
             GlStateManager.color(1f, 1f, 1f, 1f);
             GlStateManager.enableBlend();
-            Minecraft.getMinecraft().getTextureManager().bindTexture(new ResourceLocation(SquirrelTweaks.MODID, "textures/gui/creative_tab.png"));
+            Minecraft.getMinecraft().getTextureManager().bindTexture(new ResourceLocation(SquirrelTweaks.MODID, "textures/ui/creative_tab.png"));
             Gui.drawModalRectWithCustomSizedTexture(x, y, 0, 0, 16, 16, 16, 16);
             GlStateManager.disableBlend();
             GlStateManager.enableLighting();
