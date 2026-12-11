@@ -63,8 +63,18 @@ void main() {
     float sceneDistance = length(surface - eye);
     float scattering = 0.0;
     float lensGlow = 0.0;
+    Headlight light;
     for (int lamp = 0; lamp < lampCount; lamp++) {
-        Headlight light = readHeadlight(lamp);
+        if (lamp == 0) light = readHeadlight(lamp);
+        else if (light.emitter.w > 0.5) light = readHeadlight(lamp);
+        else {
+            // Area emitters on one lens share their direction and both basis vectors.
+            float row = float(lamp) * 33.0;
+            float metadataY = (row + 32.5) / (float(lampCount) * 33.0);
+            light.originRange = texture2D(lamps, vec2(0.5 / 96.0, metadataY));
+            light.emitter = texture2D(lamps, vec2(4.5 / 96.0, metadataY));
+            light.row = row;
+        }
         vec4 originRange = light.originRange;
         vec4 directionRadius = light.directionRadius;
         vec3 horizontal = light.horizontal;

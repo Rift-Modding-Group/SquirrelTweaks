@@ -121,47 +121,13 @@ public class HeadlightLighting {
     private int profilePoseRebuilds;
     private double profilePoseDelta;
     private final Map<EmitterKey, Shadow> shadows = new HashMap<>();
-    private Map<EmitterKey, Shadow> hullShadows = new HashMap<>();
+    private final Map<EmitterKey, Shadow> hullShadows = new HashMap<>();
     private final FloatBuffer matrixBuffer = BufferUtils.createFloatBuffer(16);
     private final ArrayDeque<RenderState> renderStates = new ArrayDeque<>();
 
-    public record Cone(
-            @NotNull Vec3d origin, @NotNull Vec3d direction, @NotNull Vec3d horizontal,
-            @NotNull Vec3d vertical, double range, double radius,
-            double emitterH, double emitterV, double weight, boolean lastEmitter
-    ) {
-        public Cone(@NotNull Vec3d origin, @NotNull Vec3d direction, @NotNull Vec3d horizontal, @NotNull Vec3d vertical, double range, double radius) {
-            this(origin, direction, horizontal, vertical, range, radius, 0, 0, 1, true);
-        }
-
-        public @NotNull AxisAlignedBB bounds() {
-            Vec3d end = this.origin.add(this.direction.scale(this.range))
-                .subtract(this.horizontal.scale(this.emitterH)).subtract(this.vertical.scale(this.emitterV));
-            double x = this.radius * (Math.abs(this.horizontal.x) + Math.abs(this.vertical.x));
-            double y = this.radius * (Math.abs(this.horizontal.y) + Math.abs(this.vertical.y));
-            double z = this.radius * (Math.abs(this.horizontal.z) + Math.abs(this.vertical.z));
-            return new AxisAlignedBB(Math.min(this.origin.x, end.x - x), Math.min(this.origin.y, end.y - y),
-                Math.min(this.origin.z, end.z - z), Math.max(this.origin.x, end.x + x),
-                Math.max(this.origin.y, end.y + y), Math.max(this.origin.z, end.z + z));
-        }
-    }
-
-    private record EmitterKey(@NotNull BlockPos source, int sample) {}
-
-    private record Shadow(@NotNull Cone cone, long tick, @NotNull FloatBuffer depths, int generation) {}
-
-    private record TraceSpace(
-            @Nullable AxisAlignedBB bounds, @NotNull Vec3d start, @NotNull Vec3d forward,
-            @NotNull Vec3d horizontal, @NotNull Vec3d vertical, @Nullable IPhysicsEntity ship
-    ) {}
-
-    public record ShadowHit(@NotNull BlockPos pos, @NotNull Vec3d point, @Nullable EnumFacing face, @Nullable IBlockState state) {}
-
-    private record RenderState(int program, int texture) {}
-
-    private record ShadowCell(@Nullable IBlockState state, boolean opaque) {}
-
-    /** Ignores numerical drift only when every shadow ray moves less than 1e-9 blocks. */
+    /**
+     * Ignores numerical drift only when every shadow ray moves less than 1e-9 blocks.
+     * */
     public static boolean sameShadowPose(@NotNull Cone first, @NotNull Cone second) {
         if (first.range() != second.range() || first.radius() != second.radius()
             || first.emitterH() != second.emitterH() || first.emitterV() != second.emitterV()
@@ -390,11 +356,13 @@ public class HeadlightLighting {
         if (lighting.renderStates.size() == 1) lighting.profile(1);
     }
 
-    /** Reuses unchanged atlas contents and rotates storage while previous draws can still sample it. */
-    public static void uploadShadowAtlas(@NotNull HeadlightLighting lighting, @NotNull FloatBuffer atlas,
-                                         int atlasHeight, int activeTexture) {
+    /**
+     * Reuses unchanged atlas contents and rotates storage while previous draws can still sample it.
+     * */
+    public static void uploadShadowAtlas(@NotNull HeadlightLighting lighting, @NotNull FloatBuffer atlas, int atlasHeight, int activeTexture) {
         if (lighting.uploadedAtlas == null || lighting.uploadedAtlas.remaining() != atlas.remaining()
-            || lighting.uploadedAtlas.mismatch(atlas) >= 0) {
+            || lighting.uploadedAtlas.mismatch(atlas) >= 0
+        ) {
             lighting.atlasIndex = (lighting.atlasIndex + 1) % lighting.atlasTextures.length;
             lighting.atlasTexture = lighting.atlasTextures[lighting.atlasIndex];
             GL13.glActiveTexture(GL13.GL_TEXTURE4);
@@ -651,7 +619,9 @@ public class HeadlightLighting {
         lighting.profile(4);
     }
 
-    /** Samples one frame per second and reads GPU timestamps only after their results are available. */
+    /**
+     * Samples one frame per second and reads GPU timestamps only after their results are available.
+     * */
     public void profile(int stage) {
         long now = System.nanoTime();
         if (stage == 0) {
@@ -822,9 +792,10 @@ public class HeadlightLighting {
         return shader;
     }
 
-    /** Conservative eye-space depth bound for the cone, area emitters and visible lens halo. */
-    public static double getVolumeFarZ(@NotNull Cone cone, @NotNull Vec3d cameraOrigin,
-                                       @NotNull Matrix4f view, double brightness) {
+    /**
+     * Conservative eye-space depth bound for the cone, area emitters and visible lens halo.
+     * */
+    public static double getVolumeFarZ(@NotNull Cone cone, @NotNull Vec3d cameraOrigin, @NotNull Matrix4f view, double brightness) {
         Vec3d center = cone.origin().subtract(cameraOrigin)
             .subtract(cone.horizontal().scale(cone.emitterH())).subtract(cone.vertical().scale(cone.emitterV()));
         double originZ = view.m02() * center.x + view.m12() * center.y + view.m22() * center.z + view.m32();
@@ -839,9 +810,13 @@ public class HeadlightLighting {
         return -originZ + Math.max(0, -directionZ * cone.range()) + radius * Math.hypot(horizontalZ, verticalZ);
     }
 
-    /** Writes the emitter and conservative shadow regions into the atlas's existing metadata row. */
-    public static void writeShadowMetadata(@NotNull Cone cone, @NotNull Vec3d cameraOrigin,
-                                           @NotNull FloatBuffer shadows, @NotNull FloatBuffer atlas) {
+    /**
+     * Writes the emitter and conservative shadow regions into the atlas's existing metadata row.
+     * */
+    public static void writeShadowMetadata(
+            @NotNull Cone cone, @NotNull Vec3d cameraOrigin,
+            @NotNull FloatBuffer shadows, @NotNull FloatBuffer atlas
+    ) {
         Vec3d relative = cone.origin().subtract(cameraOrigin);
         atlas.put((float) relative.x).put((float) relative.y).put((float) relative.z).put((float) cone.range());
         atlas.put((float) cone.direction().x).put((float) cone.direction().y).put((float) cone.direction().z).put((float) cone.radius());
@@ -923,22 +898,30 @@ public class HeadlightLighting {
         if (lighting != null) lighting.shadowGeneration++;
     }
 
-    /** Twelve floats per ray: depth/normal, face center/half width and tangent/half height in the cone basis. */
-    public static void traceShadows(@NotNull World world, @NotNull BlockPos source, @NotNull Cone cone,
-                                    @NotNull List<IPhysicsEntity> ships, int size, @NotNull FloatBuffer depths) {
+    /**
+     * Twelve floats per ray: depth/normal, face center/half width and tangent/half height in the cone basis.
+     * */
+    public static void traceShadows(
+            @NotNull World world, @NotNull BlockPos source, @NotNull Cone cone,
+            @NotNull List<IPhysicsEntity> ships, int size, @NotNull FloatBuffer depths
+    ) {
         traceShadows(world, source, cone, ships, size, depths, null, null);
     }
 
-    public static void traceShadows(@NotNull World world, @NotNull BlockPos source, @NotNull Cone cone,
-                                    @NotNull List<IPhysicsEntity> ships, int size, @NotNull FloatBuffer depths,
-                                    @Nullable FloatBuffer hullDepths, @Nullable IPhysicsEntity host) {
+    public static void traceShadows(
+            @NotNull World world, @NotNull BlockPos source, @NotNull Cone cone,
+            @NotNull List<IPhysicsEntity> ships, int size, @NotNull FloatBuffer depths,
+            @Nullable FloatBuffer hullDepths, @Nullable IPhysicsEntity host
+    ) {
         traceShadows(world, source, cone, ships, size, depths, new Long2ObjectOpenHashMap<>(), hullDepths, host, false);
     }
 
-    private static void traceShadows(@NotNull World world, @NotNull BlockPos source, @NotNull Cone cone,
-                                     @NotNull List<IPhysicsEntity> ships, int size, @NotNull FloatBuffer depths,
-                                     @NotNull Long2ObjectMap<ShadowCell> cells,
-                                     @Nullable FloatBuffer hullDepths, @Nullable IPhysicsEntity host, boolean localHull) {
+    private static void traceShadows(
+            @NotNull World world, @NotNull BlockPos source, @NotNull Cone cone,
+            @NotNull List<IPhysicsEntity> ships, int size, @NotNull FloatBuffer depths,
+            @NotNull Long2ObjectMap<ShadowCell> cells,
+            @Nullable FloatBuffer hullDepths, @Nullable IPhysicsEntity host, boolean localHull
+    ) {
         depths.clear();
         List<TraceSpace> spaces = new ArrayList<>();
         AxisAlignedBB coneBounds = cone.bounds().grow(1);
@@ -1133,4 +1116,43 @@ public class HeadlightLighting {
         }
         return null;
     }
+
+    //---record classes---
+    public record Cone(
+            @NotNull Vec3d origin, @NotNull Vec3d direction, @NotNull Vec3d horizontal,
+            @NotNull Vec3d vertical, double range, double radius,
+            double emitterH, double emitterV, double weight, boolean lastEmitter
+    ) {
+        public Cone(@NotNull Vec3d origin, @NotNull Vec3d direction, @NotNull Vec3d horizontal, @NotNull Vec3d vertical, double range, double radius) {
+            this(origin, direction, horizontal, vertical, range, radius, 0, 0, 1, true);
+        }
+
+        public @NotNull AxisAlignedBB bounds() {
+            Vec3d end = this.origin.add(this.direction.scale(this.range))
+                    .subtract(this.horizontal.scale(this.emitterH)).subtract(this.vertical.scale(this.emitterV));
+            double x = this.radius * (Math.abs(this.horizontal.x) + Math.abs(this.vertical.x));
+            double y = this.radius * (Math.abs(this.horizontal.y) + Math.abs(this.vertical.y));
+            double z = this.radius * (Math.abs(this.horizontal.z) + Math.abs(this.vertical.z));
+            return new AxisAlignedBB(
+                    Math.min(this.origin.x, end.x - x), Math.min(this.origin.y, end.y - y),
+                    Math.min(this.origin.z, end.z - z), Math.max(this.origin.x, end.x + x),
+                    Math.max(this.origin.y, end.y + y), Math.max(this.origin.z, end.z + z)
+            );
+        }
+    }
+
+    private record EmitterKey(@NotNull BlockPos source, int sample) {}
+
+    private record Shadow(@NotNull Cone cone, long tick, @NotNull FloatBuffer depths, int generation) {}
+
+    private record TraceSpace(
+            @Nullable AxisAlignedBB bounds, @NotNull Vec3d start, @NotNull Vec3d forward,
+            @NotNull Vec3d horizontal, @NotNull Vec3d vertical, @Nullable IPhysicsEntity ship
+    ) {}
+
+    public record ShadowHit(@NotNull BlockPos pos, @NotNull Vec3d point, @Nullable EnumFacing face, @Nullable IBlockState state) {}
+
+    private record RenderState(int program, int texture) {}
+
+    private record ShadowCell(@Nullable IBlockState state, boolean opaque) {}
 }

@@ -254,11 +254,9 @@ public class SquirrelTweaksConfig {
         @Config.Name("Headlight Brightness")
         @Config.Comment({
                 "Client-side brightness multiplier for headlight illumination, visible beams and lens glow.",
-                "0 disables the light, 1 keeps the default brightness, and higher values make it brighter.",
-                "Surface illumination is limited to vanilla's maximum block light level of 15.",
                 "Requires a Minecraft restart."
         })
-        @Config.RangeDouble(min = 0D)
+        @Config.RangeDouble(min = 1D)
         @Config.RequiresMcRestart
         public double headlightBrightness = 1D;
 
