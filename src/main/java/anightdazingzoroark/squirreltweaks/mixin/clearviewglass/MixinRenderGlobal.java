@@ -29,7 +29,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
  * Tracks ship-to-world layer transitions, includes diverted translucent liquids
  * in transparency sorting, and renders Clearview liquid layers.
  */
-@Mixin(RenderGlobal.class)
+@Mixin(value = RenderGlobal.class, priority = 1001)
 public class MixinRenderGlobal {
     @Unique
     private int squirrelTweaks$liquidProgram = -1;
@@ -105,6 +105,9 @@ public class MixinRenderGlobal {
 
     @WrapOperation(
         method = "renderBlockLayer(Lnet/minecraft/util/BlockRenderLayer;DILnet/minecraft/entity/Entity;)I",
+        // Celeritas replaces this method and removes the vanilla transparency sorting call.
+        require = 0,
+        expect = 0,
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/chunk/CompiledChunk;isLayerStarted(Lnet/minecraft/util/BlockRenderLayer;)Z"
