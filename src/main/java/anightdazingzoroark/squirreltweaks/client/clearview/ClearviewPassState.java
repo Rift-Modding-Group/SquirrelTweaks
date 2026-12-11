@@ -60,6 +60,8 @@ public class ClearviewPassState {
     @NotNull
     public Map<RenderChunk, ChunkGlBuffers> chunkBuffers = new IdentityHashMap<>();
     @NotNull
+    public Map<Object, RenderChunkEntry> nothiriumChunks = new IdentityHashMap<>();
+    @NotNull
     public Set<BlockPos> trackedShipGlassPositions = ConcurrentHashMap.newKeySet();
     @NotNull
     public List<ShipMaskBatch> visibleShipMasks = new ArrayList<>();
@@ -129,6 +131,10 @@ public class ClearviewPassState {
             this.nightVisionLightmapTexture = null;
         }
         this.nightVisionLightmapLocation = null;
+        for (RenderChunkEntry entry : this.nothiriumChunks.values()) {
+            entry.buffers().deleteAll();
+        }
+        this.nothiriumChunks.clear();
         this.chunkBuffers.clear();
         this.compiledChunks.clear();
         this.clearviewBuilders.clear();
@@ -221,7 +227,7 @@ public class ClearviewPassState {
         }
     }
 
-    public record RenderChunkEntry(@NotNull RenderChunk renderChunk, @NotNull ChunkGlBuffers buffers) {}
+    public record RenderChunkEntry(@NotNull BlockPos position, @Nullable RenderChunk renderChunk, @NotNull ChunkGlBuffers buffers) {}
 
     public record ShipMaskBlock(int dx, int dy, int dz, int faceMask) {}
 

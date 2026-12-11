@@ -33,6 +33,7 @@ import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
@@ -61,6 +62,19 @@ public class ClearviewGlassRenderer {
     public static boolean isLiquid(@NotNull IBlockState state) {
         Block block = state.getBlock();
         return block instanceof BlockLiquid || block instanceof IFluidBlock;
+    }
+
+    public static boolean isTopLiquidQuad(int @NotNull[] vertices, int offset, int stride, double blockY) {
+        for (int vertex = 0; vertex < 4; vertex++) {
+            if (Float.intBitsToFloat(vertices[offset + vertex * stride + 1]) <= blockY + 0.01) return false;
+        }
+        float x0 = Float.intBitsToFloat(vertices[offset]);
+        float z0 = Float.intBitsToFloat(vertices[offset + 2]);
+        float x1 = Float.intBitsToFloat(vertices[offset + stride]);
+        float z1 = Float.intBitsToFloat(vertices[offset + stride + 2]);
+        float x2 = Float.intBitsToFloat(vertices[offset + stride * 2]);
+        float z2 = Float.intBitsToFloat(vertices[offset + stride * 2 + 2]);
+        return (x1 - x0) * (z2 - z0) != (z1 - z0) * (x2 - x0);
     }
 
     public static boolean isOpenLiquidSurface(
@@ -161,8 +175,7 @@ public class ClearviewGlassRenderer {
         return waterFaceMask;
     }
 
-    @NotNull
-    public static float[] buildShipTransformMatrix(
+    public static float @NotNull [] buildShipTransformMatrix(
         @NotNull Vec3d origin,
         @NotNull Vec3d axisX,
         @NotNull Vec3d axisY,
@@ -176,8 +189,7 @@ public class ClearviewGlassRenderer {
         };
     }
 
-    @NotNull
-    public static float[] computeUnderwaterFogColor(
+    public static float @NotNull [] computeUnderwaterFogColor(
         @NotNull Entity viewEntity,
         float bossColorModifier,
         float bossColorModifierPrev,
@@ -231,7 +243,7 @@ public class ClearviewGlassRenderer {
         float bossColorModifierPrev,
         float gammaSetting,
         float partialTicks,
-        @NotNull int[] targetColors
+        int @NotNull [] targetColors
     ) {
         float sunBrightness = world.getSunBrightness(1.0F);
         float skyFactor = sunBrightness * 0.95F + 0.05F;
@@ -368,7 +380,7 @@ public class ClearviewGlassRenderer {
             if (compiledData == null || compiledData.usedMask == 0) continue;
             ClearviewPassState.ChunkGlBuffers buffers = state.chunkBuffers.get(renderChunk);
             if (buffers == null) continue;
-            ClearviewPassState.RenderChunkEntry entry = new ClearviewPassState.RenderChunkEntry(renderChunk, buffers);
+            ClearviewPassState.RenderChunkEntry entry = new ClearviewPassState.RenderChunkEntry(renderChunk.getPosition(), renderChunk, buffers);
             if (!compiledData.isLayerEmpty(ClearviewRenderLayer.CLEARVIEW_MASK)) {
                 state.worldMaskChunks.add(entry);
             }
@@ -380,6 +392,24 @@ public class ClearviewGlassRenderer {
             }
             if (!compiledData.isLayerEmpty(ClearviewRenderLayer.TRANSLUCENT_LIQUID)) {
                 state.translucentLiquidChunks.add(entry);
+            }
+        }
+
+        for (ClearviewPassState.RenderChunkEntry entry : state.nothiriumChunks.values()) {
+            BlockPos pos = entry.position();
+            if (!world.isBlockLoaded(pos) || !camera.isBoundingBoxInFrustum(new AxisAlignedBB(pos, pos.add(16, 16, 16)))) continue;
+            ClearviewPassState.ChunkGlBuffers buffers = entry.buffers();
+            if (buffers.vertexBuffers[ClearviewRenderLayer.CLEARVIEW_MASK.ordinal()] != null
+                || buffers.displayLists[ClearviewRenderLayer.CLEARVIEW_MASK.ordinal()] >= 0) {
+                state.worldMaskChunks.add(entry);
+            }
+            if (underwaterVision && (buffers.vertexBuffers[ClearviewRenderLayer.CLEARVIEW_WATER_MASK.ordinal()] != null
+                || buffers.displayLists[ClearviewRenderLayer.CLEARVIEW_WATER_MASK.ordinal()] >= 0)) {
+                state.worldWaterMaskChunks.add(entry);
+            }
+            if (buffers.vertexBuffers[ClearviewRenderLayer.OPAQUE_LIQUID.ordinal()] != null
+                || buffers.displayLists[ClearviewRenderLayer.OPAQUE_LIQUID.ordinal()] >= 0) {
+                state.opaqueLiquidChunks.add(entry);
             }
         }
 
@@ -954,8 +984,7 @@ public class ClearviewGlassRenderer {
         state.nightVisionLightmapTexture.updateDynamicTexture();
     }
 
-    @NotNull
-    private static float[] applyUnderwaterVisionFog(
+    private static float @NotNull [] applyUnderwaterVisionFog(
         @NotNull EntityRenderer entityRenderer,
         @NotNull Entity viewEntity,
         float partialTicks,
@@ -1101,13 +1130,13 @@ public class ClearviewGlassRenderer {
             ClearviewPassState.RenderChunkEntry entry = chunks.get(index);
             RenderChunk renderChunk = entry.renderChunk();
             ClearviewPassState.ChunkGlBuffers buffers = entry.buffers();
-            BlockPos pos = renderChunk.getPosition();
+            BlockPos pos = entry.position();
             if (useVbo) {
                 VertexBuffer vertexBuffer = buffers.vertexBuffers[layerIndex];
                 if (vertexBuffer == null) continue;
                 GlStateManager.pushMatrix();
                 GlStateManager.translate((float) (pos.getX() - viewX), (float) (pos.getY() - viewY), (float) (pos.getZ() - viewZ));
-                renderChunk.multModelviewMatrix();
+                if (renderChunk != null) renderChunk.multModelviewMatrix();
                 vertexBuffer.bindBuffer();
                 if (isMask) {
                     GlStateManager.glVertexPointer(3, GL11.GL_FLOAT, 12, 0);

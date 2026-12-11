@@ -17,6 +17,8 @@
     "nopeacefulmode.MixinNPMGuiOptions",
     "clearviewglass.MixinBlockFluidRenderer",
     "clearviewglass.MixinRenderChunk",
+    "clearviewglass.MixinNothiriumCompile",
+    "clearviewglass.MixinNothiriumRenderChunk",
     "clearviewglass.MixinChunkRenderWorker",
     "clearviewglass.MixinRenderGlobal",
     "clearviewglass.MixinEntityRenderer",

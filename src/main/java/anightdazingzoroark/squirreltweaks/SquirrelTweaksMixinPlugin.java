@@ -35,7 +35,8 @@ public class SquirrelTweaksMixinPlugin implements IMixinConfigPlugin {
                 && Loader.isModLoaded("valkyrienskies");
         }
         if (mixinClassName.startsWith("anightdazingzoroark.squirreltweaks.mixin.clearviewglass.")) {
-            return SquirrelTweaksConfig.modules.clearviewGlass;
+            return SquirrelTweaksConfig.modules.clearviewGlass
+                && (!mixinClassName.contains(".MixinNothirium") || Loader.isModLoaded("nothirium"));
         }
         if (mixinClassName.startsWith("anightdazingzoroark.squirreltweaks.mixin.headlight.")) {
             return SquirrelTweaksConfig.modules.headlight;
