@@ -98,6 +98,14 @@ public class RopeConnectorTileEntity extends RiftTileEntity implements ITickable
             this.stopForces();
             return;
         }
+        if (SquirrelTweaksConfig.ropes.stiffness > 0) {
+            double maxPullDistance = rope.getDouble("Length") + (SquirrelTweaksConfig.ropes.handForce / SquirrelTweaksConfig.ropes.stiffness) * SquirrelTweaksConfig.ropes.pullBreakMultiplier;
+            if (start.position().squareDistanceTo(end.position()) > maxPullDistance * maxPullDistance) {
+                this.disconnect(true);
+                this.world.playSound(null, this.pos, SoundEvents.BLOCK_CLOTH_BREAK, SoundCategory.BLOCKS, 1f, 1f);
+                return;
+            }
+        }
         if (holder != null && start.ship() != null && RiftedValkyriumAPI.getActiveShipOfEntity(holder)
             .map(ship -> ship.getUuid().equals(start.ship().getShipData().getUuid())).orElse(false)
         ) {

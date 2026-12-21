@@ -207,11 +207,14 @@ public class SquirrelTweaksConfig {
         public double stiffness = 50000;
 
         @Config.Comment("Maximum pulling force in newtons when holding a rope by hand.")
-        public double handForce = 5000;
+        public double handForce = 5000000;
+
+        @Config.Comment("Multiplier applied to the dynamic breaking stretch (handForce / stiffness) before a rope snaps.")
+        public double pullBreakMultiplier = 0.1D;
 
         @Config.Name("Better With Mods Compat")
         @Config.Comment({
-            "Allows for Better With Mod's ropes to be usable.",
+            "Allows for Better With Mod's hemp ropes to be usable.",
             "Requires a Minecraft restart and Better With Mods/Better With Everything installed."
         })
         @Config.RequiresMcRestart
