@@ -1,7 +1,6 @@
 package anightdazingzoroark.squirreltweaks.mixin.clearviewglass;
 
 import anightdazingzoroark.squirreltweaks.SquirrelTweaksConfig;
-import anightdazingzoroark.squirreltweaks.client.clearview.ClearviewFluidFaceFilter;
 import anightdazingzoroark.squirreltweaks.client.clearview.ClearviewGlassRenderer;
 import anightdazingzoroark.squirreltweaks.client.clearview.ClearviewPassState;
 import anightdazingzoroark.squirreltweaks.client.clearview.ClearviewRenderLayer;
@@ -21,10 +20,10 @@ import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.IBlockAccess;
 import net.minecraftforge.client.ForgeHooksClient;
 import org.jetbrains.annotations.NotNull;
 import org.lwjgl.opengl.GL11;
+import java.util.Arrays;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -80,36 +79,53 @@ public class MixinRenderChunk {
                 }
                 ClearviewPassState.CompiledChunkData compiledData = clearviewState.getOrCreateCompiledData(compiledChunk);
                 BufferBuilder liquidBuffer = clearviewState.getClearviewBuffer(generator.getRegionRenderCacheBuilder(), clearviewLayer);
-                if (!compiledData.isLayerStarted(clearviewLayer)) {
-                    compiledData.setLayerStarted(clearviewLayer);
-                    thisChunk.preRenderBlocks(liquidBuffer, thisChunk.position);
-                }
                 boolean splitOpenTop = openTopSurface && block instanceof BlockLiquid;
-                IBlockAccess hiddenView;
+                ForgeHooksClient.setRenderLayer(layer);
                 if (splitOpenTop) {
-                    hiddenView = new ClearviewFluidFaceFilter(thisChunk.worldView, false);
+                    // Split emitted quads because Fluidlogged API replaces vanilla fluid face checks.
+                    BufferBuilder scratch = clearviewState.getClearviewScratchBuffer(generator.getRegionRenderCacheBuilder());
+                    scratch.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
+                    scratch.setTranslation(-thisChunk.position.getX(), -thisChunk.position.getY(), -thisChunk.position.getZ());
+                    boolean rendered = blockRendererDispatcher.renderBlock(state, mutablePos, thisChunk.worldView, scratch);
+                    if (rendered && scratch.getVertexCount() > 0) {
+                        int[] vertices = scratch.getVertexState().getRawBuffer();
+                        int stride = DefaultVertexFormats.BLOCK.getIntegerSize();
+                        double blockY = mutablePos.getY() - thisChunk.position.getY();
+                        for (int offset = 0; offset < vertices.length; offset += stride * 4) {
+                            int[] quad = Arrays.copyOfRange(vertices, offset, offset + stride * 4);
+                            if (ClearviewGlassRenderer.isTopLiquidQuad(vertices, offset, stride, blockY)) {
+                                BufferBuilder vanillaBuffer = generator.getRegionRenderCacheBuilder().getWorldRendererByLayerId(layer.ordinal());
+                                if (!compiledChunk.isLayerStarted(layer)) {
+                                    compiledChunk.setLayerStarted(layer);
+                                    thisChunk.preRenderBlocks(vanillaBuffer, thisChunk.position);
+                                }
+                                vanillaBuffer.addVertexData(quad);
+                                usedLayers[layer.ordinal()] = true;
+                            }
+                            else {
+                                if (!compiledData.isLayerStarted(clearviewLayer)) {
+                                    compiledData.setLayerStarted(clearviewLayer);
+                                    thisChunk.preRenderBlocks(liquidBuffer, thisChunk.position);
+                                }
+                                liquidBuffer.addVertexData(quad);
+                                compiledChunk.empty = false;
+                                compiledData.setLayerUsed(clearviewLayer);
+                            }
+                        }
+                    }
+                    scratch.finishDrawing();
+                    scratch.reset();
                 }
                 else {
-                    hiddenView = thisChunk.worldView;
-                }
-                ForgeHooksClient.setRenderLayer(layer);
-                boolean rendered = blockRendererDispatcher.renderBlock(state, mutablePos, hiddenView, liquidBuffer);
-                if (rendered) {
-                    compiledChunk.empty = false;
-                    compiledData.setLayerUsed(clearviewLayer);
-                }
-                if (splitOpenTop) {
-                    BufferBuilder vanillaBuffer = generator.getRegionRenderCacheBuilder().getWorldRendererByLayerId(layer.ordinal());
-                    if (!compiledChunk.isLayerStarted(layer)) {
-                        compiledChunk.setLayerStarted(layer);
-                        thisChunk.preRenderBlocks(vanillaBuffer, thisChunk.position);
+                    if (!compiledData.isLayerStarted(clearviewLayer)) {
+                        compiledData.setLayerStarted(clearviewLayer);
+                        thisChunk.preRenderBlocks(liquidBuffer, thisChunk.position);
                     }
-                    usedLayers[layer.ordinal()] |= blockRendererDispatcher.renderBlock(
-                        state,
-                        mutablePos,
-                        new ClearviewFluidFaceFilter(thisChunk.worldView, true),
-                        vanillaBuffer
-                    );
+                    boolean rendered = blockRendererDispatcher.renderBlock(state, mutablePos, thisChunk.worldView, liquidBuffer);
+                    if (rendered) {
+                        compiledChunk.empty = false;
+                        compiledData.setLayerUsed(clearviewLayer);
+                    }
                 }
                 ForgeHooksClient.setRenderLayer(null);
             }

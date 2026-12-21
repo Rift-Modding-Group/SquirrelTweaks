@@ -56,6 +56,8 @@ public class ClearviewPassState {
     @NotNull
     public Map<RegionRenderCacheBuilder, BufferBuilder[]> clearviewBuilders = new ConcurrentHashMap<>();
     @NotNull
+    public Map<RegionRenderCacheBuilder, BufferBuilder> scratchBuilders = new ConcurrentHashMap<>();
+    @NotNull
     public Map<CompiledChunk, CompiledChunkData> compiledChunks = new ConcurrentHashMap<>();
     @NotNull
     public Map<RenderChunk, ChunkGlBuffers> chunkBuffers = new IdentityHashMap<>();
@@ -94,6 +96,11 @@ public class ClearviewPassState {
             new BufferBuilder(32768)
         });
         return buffers[layer.ordinal()];
+    }
+
+    @NotNull
+    public BufferBuilder getClearviewScratchBuffer(@NotNull RegionRenderCacheBuilder builder) {
+        return this.scratchBuilders.computeIfAbsent(builder, key -> new BufferBuilder(4096));
     }
 
     @NotNull
@@ -138,6 +145,7 @@ public class ClearviewPassState {
         this.chunkBuffers.clear();
         this.compiledChunks.clear();
         this.clearviewBuilders.clear();
+        this.scratchBuilders.clear();
         this.trackedShipGlassPositions.clear();
         this.visibleShipMasks.clear();
         this.visibleShipWaterMasks.clear();

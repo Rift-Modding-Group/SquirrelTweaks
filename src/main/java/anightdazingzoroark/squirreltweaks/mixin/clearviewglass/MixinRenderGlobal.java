@@ -80,6 +80,9 @@ public class MixinRenderGlobal {
             this.squirrelTweaks$fluidTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
             GL13.glActiveTexture(activeTexture);
         }
+        if (blockLayerIn == BlockRenderLayer.TRANSLUCENT) {
+            ClearviewGlassRenderer.renderTranslucentLiquids(entityIn, (float) partialTicks, state);
+        }
         int rendered = original.call(blockLayerIn, partialTicks, pass, entityIn);
         if (this.squirrelTweaks$liquidProgram >= 0) {
             // Diverted liquids use the shader and auxiliary textures from the enclosing world pass.
@@ -96,9 +99,6 @@ public class MixinRenderGlobal {
         }
         if (blockLayerIn == BlockRenderLayer.CUTOUT) {
             ClearviewGlassRenderer.renderOpaqueLiquids(entityIn, pass, (float) partialTicks, state);
-        }
-        else if (blockLayerIn == BlockRenderLayer.TRANSLUCENT) {
-            ClearviewGlassRenderer.renderTranslucentLiquids(entityIn, (float) partialTicks, state);
         }
         return rendered;
     }

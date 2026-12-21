@@ -1,6 +1,7 @@
 package anightdazingzoroark.squirreltweaks.client.clearview;
 
 import anightdazingzoroark.squirreltweaks.SquirrelTweaksConfig;
+import anightdazingzoroark.squirreltweaks.server.blocks.SquirrelTweaksBlocks;
 import com.google.common.util.concurrent.Futures;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.google.common.util.concurrent.ListenableFuture;
@@ -85,7 +86,8 @@ public class ClearviewGlassRenderer {
         if (!state.shouldSideBeRendered(blockAccess, pos, EnumFacing.UP)) return false;
         BlockPos abovePos = pos.up();
         IBlockState aboveState = blockAccess.getBlockState(abovePos);
-        return aboveState.getBlock().isAir(aboveState, blockAccess, abovePos);
+        return aboveState.getBlock() != SquirrelTweaksBlocks.CLEARVIEW_GLASS
+            && !aboveState.isOpaqueCube();
     }
 
     public static boolean hasNonTopLiquidFace(
