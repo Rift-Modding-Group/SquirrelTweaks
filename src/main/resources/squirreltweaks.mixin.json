@@ -22,7 +22,8 @@
     "clearviewglass.MixinChunkRenderWorker",
     "clearviewglass.MixinRenderGlobal",
     "clearviewglass.MixinEntityRenderer",
-    "clearviewglass.MixinTessellator"
+    "clearviewglass.MixinTessellator",
+    "nopotioneffectparticles.MixinEntityLivingBase"
   ],
   "server": [],
   "injectors": {

@@ -41,6 +41,9 @@ public class SquirrelTweaksMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.startsWith("anightdazingzoroark.squirreltweaks.mixin.headlight.")) {
             return SquirrelTweaksConfig.modules.headlight;
         }
+        if (mixinClassName.startsWith("anightdazingzoroark.squirreltweaks.mixin.nopotioneffectparticles.")) {
+            return SquirrelTweaksConfig.modules.noPotionEffectParticles;
+        }
         return true;
     }
 

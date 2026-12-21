@@ -128,6 +128,14 @@ public class SquirrelTweaksConfig {
         })
         @Config.RequiresMcRestart
         public boolean clearviewGlass = true;
+
+        @Config.Name("No Potion Effect Particles")
+        @Config.Comment({
+                "Enables the No Potion Effect Particles Module.",
+                "Disables particles emitted by entities under the effects of potions."
+        })
+        @Config.RequiresMcRestart
+        public boolean noPotionEffectParticles = true;
     }
 
     public static class SpartanTwoHandedException {
