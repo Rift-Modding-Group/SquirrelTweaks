@@ -28,3 +28,7 @@ tile.squirreltweaks.rope_connector.name=Rope Connector
 tile.squirreltweaks.optical_sensor.name=Optical Sensor
 tile.squirreltweaks.headlight.name=Headlight
 tile.squirreltweaks.clearview_glass.name=Clearview Glass
+
+squirreltweaks.rtg.sea_level=Sea Level
+squirreltweaks.rtg.depth_base_size=Depth Base Size
+squirreltweaks.rtg.terrain_hint=Shift + scroll to adjust either slider by one block

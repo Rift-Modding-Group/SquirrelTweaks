@@ -6,12 +6,15 @@
   "compatibilityLevel": "JAVA_25",
   "refmap": "squirreltweaks.refmap.json",
   "mixins": [
+    "rtg.MixinChunkGeneratorRTG",
+    "rtg.MixinWoodlandMansionStart",
     "nopeacefulmode.MixinNPMCommandDifficulty",
     "spartantwohandedexception.MixinWeaponPropertyTwoHanded",
     "betterbwmelevators.MixinTileBasicInventory",
     "betterbwmelevators.MixinTileEntityPulley"
   ],
   "client": [
+    "rtg.MixinGuiCustomizeWorldScreenRTG",
     "headlight.MixinEntityRenderer",
     "headlight.MixinGlStateManager",
     "nopeacefulmode.MixinNPMGuiOptions",

@@ -136,6 +136,14 @@ public class SquirrelTweaksConfig {
         })
         @Config.RequiresMcRestart
         public boolean noPotionEffectParticles = true;
+
+        @Config.Name("RTG Terrain")
+        @Config.Comment({
+                "Adds Sea Level and Depth Base Size sliders to RTG's Customize screen.",
+                "Keep enabled for worlds created with a custom Depth Base Size to avoid seams in new chunks."
+        })
+        @Config.RequiresMcRestart
+        public boolean rtgTerrain = false;
     }
 
     public static class SpartanTwoHandedException {

@@ -44,6 +44,9 @@ public class SquirrelTweaksMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.startsWith("anightdazingzoroark.squirreltweaks.mixin.nopotioneffectparticles.")) {
             return SquirrelTweaksConfig.modules.noPotionEffectParticles;
         }
+        if (mixinClassName.startsWith("anightdazingzoroark.squirreltweaks.mixin.rtg.")) {
+            return SquirrelTweaksConfig.modules.rtgTerrain && Loader.isModLoaded("rtg");
+        }
         return true;
     }
 
