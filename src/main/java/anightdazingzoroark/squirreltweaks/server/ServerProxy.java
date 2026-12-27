@@ -12,15 +12,22 @@ import anightdazingzoroark.squirreltweaks.server.entities.CushionSeatEntity;
 import anightdazingzoroark.squirreltweaks.server.entities.SquirrelTweaksEntities;
 import anightdazingzoroark.squirreltweaks.server.items.SquirrelTweaksItems;
 import anightdazingzoroark.squirreltweaks.server.nopeacefulmode.NoPeacefulModeEvents;
+import anightdazingzoroark.squirreltweaks.server.oceans.OceanBiomes;
+import anightdazingzoroark.squirreltweaks.server.oceans.OceanFishSpawns;
 import anightdazingzoroark.squirreltweaks.server.tileentities.HeadlightTileEntity;
 import anightdazingzoroark.squirreltweaks.server.tileentities.OpticalSensorTileEntity;
 import anightdazingzoroark.squirreltweaks.server.tileentities.RopeConnectorTileEntity;
 import anightdazingzoroark.squirreltweaks.server.ropes.RopeEvents;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.Loader;
+import net.minecraftforge.fml.common.event.FMLInitializationEvent;
+import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.registry.GameRegistry;
 import org.jetbrains.annotations.NotNull;
+import rtg.api.RTGAPI;
+import rtg.world.biome.realistic.subaquatic.*;
 import valkyrienwarfare.api.BlockMass;
 import valkyrienwarfare.api.RiftedValkyriumAPI;
 
@@ -88,6 +95,27 @@ public class ServerProxy {
         }
         if (SquirrelTweaksUtils.isBetterBWMElevatorsEnabled()) {
             MinecraftForge.EVENT_BUS.register(new ElevatorEvents());
+        }
+        if (SquirrelTweaksConfig.modules.oceanBiomes && Loader.isModLoaded("oe")) OceanBiomes.register();
+    }
+
+    public void init(FMLInitializationEvent event) {
+        //---compat---
+        if (SquirrelTweaksConfig.modules.oceanBiomes && Loader.isModLoaded("oe") && Loader.isModLoaded("rtg")) {
+            RTGAPI.addRTGBiomes(
+                    new RealisticBiomeSubaquaticWarmOcean(OceanBiomes.WARM),
+                    new RealisticBiomeSubaquaticLukewarmOcean(OceanBiomes.LUKEWARM),
+                    new RealisticBiomeSubaquaticColdOcean(OceanBiomes.COLD),
+                    new RealisticBiomeSubaquaticDeepLukewarmOcean(OceanBiomes.DEEP_LUKEWARM),
+                    new RealisticBiomeSubaquaticDeepColdOcean(OceanBiomes.DEEP_COLD),
+                    new RealisticBiomeSubaquaticDeepFrozenOcean(OceanBiomes.DEEP_FROZEN)
+            );
+        }
+    }
+
+    public void postInit(FMLPostInitializationEvent event) {
+        if (SquirrelTweaksConfig.modules.oceanBiomes && SquirrelTweaksConfig.oceanFishSpawning.enabled && Loader.isModLoaded("oe")) {
+            OceanFishSpawns.register();
         }
     }
 }

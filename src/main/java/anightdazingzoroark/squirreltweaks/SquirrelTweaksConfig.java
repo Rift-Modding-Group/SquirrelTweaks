@@ -30,6 +30,9 @@ public class SquirrelTweaksConfig {
     @Config.Name("Clearview Glass")
     public static ClearviewGlass clearviewGlass = new ClearviewGlass();
 
+    @Config.Name("Oceanic Expanse Ocean Biomes")
+    public static OceanFishSpawning oceanFishSpawning = new OceanFishSpawning();
+
     public static class Modules {
         @Config.Name("No Peaceful Mode")
         @Config.Comment({
@@ -137,13 +140,22 @@ public class SquirrelTweaksConfig {
         @Config.RequiresMcRestart
         public boolean noPotionEffectParticles = true;
 
-        @Config.Name("RTG Terrain")
+        @Config.Name("Bigger RTG Terrain")
         @Config.Comment({
                 "Adds Sea Level and Depth Base Size sliders to RTG's Customize screen.",
-                "Keep enabled for worlds created with a custom Depth Base Size to avoid seams in new chunks."
+                "Requires Realistic Terrain Generator."
         })
         @Config.RequiresMcRestart
         public boolean rtgTerrain = false;
+
+        @Config.Name("Oceanic Expanse Ocean Biomes")
+        @Config.Comment({
+                "Converts Oceanic Expanse's pseudo ocean biomes into true ocean biomes",
+                "and allows its own fish entities to spawn in them.",
+                "Requires Oceanic Expanse."
+        })
+        @Config.RequiresMcRestart
+        public boolean oceanBiomes = false;
     }
 
     public static class SpartanTwoHandedException {
@@ -297,5 +309,86 @@ public class SquirrelTweaksConfig {
         })
         @Config.RequiresMcRestart
         public boolean underwaterVision = false;
+    }
+
+    public static class OceanFishSpawning {
+        @Config.Name("Configure Fish Spawning")
+        @Config.Comment({
+                "Apply these settings to vanilla and SquirrelTweaks oceans when the Oceanic Expanse Ocean Biomes module is enabled.",
+                "Disable to use Oceanic Expanse's own spawn rules. River spawns are unaffected."
+        })
+        @Config.RequiresMcRestart
+        public boolean enabled = true;
+
+        @Config.Name("Cod")
+        public FishSpawn cod = new FishSpawn(
+                15, "minecraft:ocean", "minecraft:deep_ocean",
+                "squirreltweaks:cold_ocean", "squirreltweaks:deep_cold_ocean",
+                "squirreltweaks:lukewarm_ocean", "squirreltweaks:deep_lukewarm_ocean"
+        );
+
+        @Config.Name("Salmon")
+        public FishSpawn salmon = new FishSpawn(
+                15, "minecraft:frozen_ocean", "squirreltweaks:deep_frozen_ocean",
+                "squirreltweaks:cold_ocean", "squirreltweaks:deep_cold_ocean"
+        );
+
+        @Config.Name("Pufferfish")
+        public FishSpawn pufferfish = new FishSpawn(
+                10, "squirreltweaks:warm_ocean",
+                "squirreltweaks:lukewarm_ocean", "squirreltweaks:deep_lukewarm_ocean"
+        );
+
+        @Config.Name("Tropical Fish")
+        public FishSpawn tropicalFish = new FishSpawn(
+                30, "squirreltweaks:warm_ocean",
+                "squirreltweaks:lukewarm_ocean", "squirreltweaks:deep_lukewarm_ocean"
+        );
+
+        @Config.Name("Ignore Ice and Coral Requirements")
+        @Config.Comment("Allow ocean salmon to spawn without nearby ice and tropical fish and pufferfish without nearby coral.")
+        @Config.RequiresMcRestart
+        public boolean ignoreIceAndCoral = true;
+
+        @Config.Name("Tropical Fish School Interval")
+        @Config.Comment("Ticks between extra school spawn attempts in warm oceans. Set to 0 to disable extra schools.")
+        @Config.RangeInt(min = 0)
+        @Config.RequiresMcRestart
+        public int schoolInterval = 80;
+
+        @Config.Name("Tropical Fish School Size")
+        @Config.Comment("Maximum number of tropical fish in each extra school.")
+        @Config.RangeInt(min = 1)
+        @Config.RequiresMcRestart
+        public int schoolSize = 8;
+
+        @Config.Name("Nearby Tropical Fish Limit")
+        @Config.Comment("Stop adding extra schools when this many tropical fish are within 48 blocks horizontally of a player.")
+        @Config.RangeInt(min = 0)
+        @Config.RequiresMcRestart
+        public int nearbyLimit = 16;
+
+        @Config.Name("Tropical Fish Prefer Reefs")
+        @Config.Comment("Let tropical fish spawn and swim near living coral in warm oceans, including deeper reefs.")
+        @Config.RequiresMcRestart
+        public boolean preferReefs = true;
+    }
+
+    public static class FishSpawn {
+        @Config.Name("Biomes")
+        @Config.Comment("Vanilla and SquirrelTweaks ocean biome IDs where this fish can spawn.")
+        @Config.RequiresMcRestart
+        public String[] biomes;
+
+        @Config.Name("Spawn Weight")
+        @Config.Comment("Relative spawn frequency. Set to 0 to disable this fish in these oceans.")
+        @Config.RangeInt(min = 0)
+        @Config.RequiresMcRestart
+        public int weight;
+
+        public FishSpawn(int weight, String... biomes) {
+            this.weight = weight;
+            this.biomes = biomes;
+        }
     }
 }

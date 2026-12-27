@@ -11,7 +11,17 @@
     "nopeacefulmode.MixinNPMCommandDifficulty",
     "spartantwohandedexception.MixinWeaponPropertyTwoHanded",
     "betterbwmelevators.MixinTileBasicInventory",
-    "betterbwmelevators.MixinTileEntityPulley"
+    "betterbwmelevators.MixinTileEntityPulley",
+    "oceans.MixinBiomeProvider",
+    "oceans.MixinGeneratorWarmOcean",
+    "oceans.MixinGeneratorFrozenOcean",
+    "oceans.MixinWorldGenKelpForest",
+    "oceans.MixinOceanPatches",
+    "oceans.MixinRealisticBiomeBase",
+    "oceans.MixinWorldEntitySpawner",
+    "oceans.MixinAbstractFish",
+    "oceans.MixinTropicalFish",
+    "rtg.MixinOceanSurface"
   ],
   "client": [
     "rtg.MixinGuiCustomizeWorldScreenRTG",
@@ -26,7 +36,8 @@
     "clearviewglass.MixinRenderGlobal",
     "clearviewglass.MixinEntityRenderer",
     "clearviewglass.MixinTessellator",
-    "nopotioneffectparticles.MixinEntityLivingBase"
+    "nopotioneffectparticles.MixinEntityLivingBase",
+    "oceans.MixinTropicalFishRenderDistance"
   ],
   "server": [],
   "injectors": {

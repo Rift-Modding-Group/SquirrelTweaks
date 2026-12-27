@@ -36,4 +36,7 @@ dependencies {
     testImplementation files("libs/riftlib-2.4.0-dev.jar")
 
     implementation 'org.jetbrains:annotations:26.0.2'
+
+    //rtg my beloved
+    compileOnly 'curse.maven:realistic-terrain-generation-plus-981628:9354370'
 }

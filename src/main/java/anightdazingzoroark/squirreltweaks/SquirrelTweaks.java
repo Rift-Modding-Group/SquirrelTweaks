@@ -5,6 +5,7 @@ import anightdazingzoroark.squirreltweaks.server.ServerProxy;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
+import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -16,7 +17,7 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
     modid = SquirrelTweaks.MODID,
     name = SquirrelTweaks.MODNAME,
     version = SquirrelTweaks.MODVERSION,
-    dependencies = "after:valkyrienskies@[2.3.0,);" + "after:riftlib@[2.4.0,);" + "after:betterwithmods"
+    dependencies = "after:valkyrienskies@[2.3.0,);" + "after:riftlib@[2.4.0,);" + "after:betterwithmods;" + "before:oe"
 )
 public class SquirrelTweaks {
     public static final String MODID = "squirreltweaks";
@@ -46,5 +47,11 @@ public class SquirrelTweaks {
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
         RiftLib.initialize();
+        PROXY.init(event);
+    }
+
+    @Mod.EventHandler
+    public void postInit(FMLPostInitializationEvent event) {
+        PROXY.postInit(event);
     }
 }

@@ -47,6 +47,18 @@ public class SquirrelTweaksMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.startsWith("anightdazingzoroark.squirreltweaks.mixin.rtg.")) {
             return SquirrelTweaksConfig.modules.rtgTerrain && Loader.isModLoaded("rtg");
         }
+        if (mixinClassName.startsWith("anightdazingzoroark.squirreltweaks.mixin.oceans.")) {
+            if (!SquirrelTweaksConfig.modules.oceanBiomes) return false;
+            if (mixinClassName.endsWith(".MixinTropicalFishRenderDistance")) return true;
+            if (mixinClassName.endsWith(".MixinWorldEntitySpawner")) return SquirrelTweaksConfig.oceanFishSpawning.enabled;
+            if (mixinClassName.endsWith(".MixinTropicalFish")) {
+                return SquirrelTweaksConfig.oceanFishSpawning.enabled && SquirrelTweaksConfig.oceanFishSpawning.preferReefs;
+            }
+            if (mixinClassName.endsWith(".MixinAbstractFish")) {
+                return SquirrelTweaksConfig.oceanFishSpawning.enabled && SquirrelTweaksConfig.oceanFishSpawning.ignoreIceAndCoral;
+            }
+            return Loader.isModLoaded("oe") && (!mixinClassName.endsWith(".MixinRealisticBiomeBase") || Loader.isModLoaded("rtg"));
+        }
         return true;
     }
 
