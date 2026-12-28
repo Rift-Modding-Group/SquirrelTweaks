@@ -38,6 +38,7 @@ public class ClearviewPassState {
     @Nullable
     public static Capability<ClearviewPassState> CAPABILITY = null;
 
+    private volatile boolean unloaded;
     public boolean hasVisibleClearviewGlass;
     public boolean hasVisibleWaterClearviewGlass;
     public boolean hasStencilMask;
@@ -84,28 +85,18 @@ public class ClearviewPassState {
     public static ClearviewPassState get(@Nullable World world) {
         Capability<ClearviewPassState> capability = CAPABILITY;
         if (world == null || capability == null) return null;
-        return world.getCapability(capability, null);
+        ClearviewPassState state = world.getCapability(capability, null);
+        return state != null && !state.unloaded ? state : null;
     }
 
     @NotNull
     public BufferBuilder getClearviewBuffer(@NotNull RegionRenderCacheBuilder builder, @NotNull ClearviewRenderLayer layer) {
-        BufferBuilder[] buffers = this.clearviewBuilders.computeIfAbsent(builder, key -> new BufferBuilder[]{
-            new BufferBuilder(131072),
-            new BufferBuilder(262144),
-            new BufferBuilder(32768),
-            new BufferBuilder(32768)
-        });
-        return buffers[layer.ordinal()];
+        return this.getClearviewBuffers(builder)[layer.ordinal()];
     }
 
     @NotNull
     public BufferBuilder getClearviewScratchBuffer(@NotNull RegionRenderCacheBuilder builder) {
         return this.scratchBuilders.computeIfAbsent(builder, key -> new BufferBuilder(4096));
-    }
-
-    @NotNull
-    public CompiledChunkData getOrCreateCompiledData(@NotNull CompiledChunk compiledChunk) {
-        return this.compiledChunks.computeIfAbsent(compiledChunk, key -> new CompiledChunkData());
     }
 
     @Nullable
@@ -130,6 +121,7 @@ public class ClearviewPassState {
     }
 
     public void clearWorldState() {
+        this.unloaded = true;
         for (ChunkGlBuffers buffers : this.chunkBuffers.values()) {
             buffers.deleteAll();
         }
@@ -249,4 +241,40 @@ public class ClearviewPassState {
     ) {}
 
     public record ShipWaterMaskBatch(@NotNull BlockPos anchor, @NotNull float[] matrix, @NotNull List<ShipMaskQuad> quads) {}
+
+    @NotNull
+    private BufferBuilder[] getClearviewBuffers(@NotNull RegionRenderCacheBuilder builder) {
+        return this.clearviewBuilders.computeIfAbsent(builder, key -> new BufferBuilder[]{
+            new BufferBuilder(131072),
+            new BufferBuilder(262144),
+            new BufferBuilder(32768),
+            new BufferBuilder(32768)
+        });
+    }
+
+    @NotNull
+    public ChunkBuild beginChunkBuild(@NotNull RegionRenderCacheBuilder builder) {
+        return new ChunkBuild(this.getClearviewBuffers(builder), new CompiledChunkData());
+    }
+
+    // Keep the layer flags and the exact buffers they describe together until rebuildChunk finishes,
+    // even if the client unloads the world and clears its builder pool mid-rebuild.
+    public record ChunkBuild(@NotNull BufferBuilder[] buffers, @NotNull CompiledChunkData data) {
+        @NotNull
+        public BufferBuilder buffer(@NotNull ClearviewRenderLayer layer) {
+            return this.buffers[layer.ordinal()];
+        }
+
+        public void finish(float x, float y, float z) {
+            for (ClearviewRenderLayer layer : ClearviewRenderLayer.values()) {
+                if (!this.data.isLayerStarted(layer)) continue;
+                BufferBuilder buffer = this.buffer(layer);
+                if (layer == ClearviewRenderLayer.TRANSLUCENT_LIQUID && !this.data.isLayerEmpty(layer)) {
+                    buffer.sortVertexData(x, y, z);
+                    this.data.translucentLiquidState = buffer.getVertexState();
+                }
+                buffer.finishDrawing();
+            }
+        }
+    }
 }

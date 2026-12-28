@@ -8,6 +8,8 @@ import anightdazingzoroark.squirreltweaks.server.blocks.SquirrelTweaksBlocks;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.llamalad7.mixinextras.sugar.Share;
+import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.state.IBlockState;
@@ -25,6 +27,7 @@ import org.jetbrains.annotations.NotNull;
 import org.lwjgl.opengl.GL11;
 import java.util.Arrays;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -55,7 +58,8 @@ public class MixinRenderChunk {
         @Local @NotNull CompiledChunk compiledChunk,
         @Local @NotNull boolean[] usedLayers,
         @Local @NotNull BlockPos.MutableBlockPos mutablePos,
-        @Local @NotNull BlockRendererDispatcher blockRendererDispatcher
+        @Local @NotNull BlockRendererDispatcher blockRendererDispatcher,
+        @Share("squirrelTweaks$build") @NotNull LocalRef<ClearviewPassState.ChunkBuild> buildRef
     ) {
         boolean canRender = original.call(block, state, layer);
         if (!canRender) return false;
@@ -77,8 +81,9 @@ public class MixinRenderChunk {
                 else {
                     clearviewLayer = ClearviewRenderLayer.OPAQUE_LIQUID;
                 }
-                ClearviewPassState.CompiledChunkData compiledData = clearviewState.getOrCreateCompiledData(compiledChunk);
-                BufferBuilder liquidBuffer = clearviewState.getClearviewBuffer(generator.getRegionRenderCacheBuilder(), clearviewLayer);
+                ClearviewPassState.ChunkBuild build = squirrelTweaks$getBuild(buildRef, clearviewState, generator);
+                ClearviewPassState.CompiledChunkData compiledData = build.data();
+                BufferBuilder liquidBuffer = build.buffer(clearviewLayer);
                 boolean splitOpenTop = openTopSurface && block instanceof BlockLiquid;
                 ForgeHooksClient.setRenderLayer(layer);
                 if (splitOpenTop) {
@@ -133,11 +138,9 @@ public class MixinRenderChunk {
         }
 
         if (block == SquirrelTweaksBlocks.CLEARVIEW_GLASS && layer == BlockRenderLayer.CUTOUT) {
-            ClearviewPassState.CompiledChunkData compiledData = clearviewState.getOrCreateCompiledData(compiledChunk);
-            BufferBuilder maskBuffer = clearviewState.getClearviewBuffer(
-                generator.getRegionRenderCacheBuilder(),
-                ClearviewRenderLayer.CLEARVIEW_MASK
-            );
+            ClearviewPassState.ChunkBuild build = squirrelTweaks$getBuild(buildRef, clearviewState, generator);
+            ClearviewPassState.CompiledChunkData compiledData = build.data();
+            BufferBuilder maskBuffer = build.buffer(ClearviewRenderLayer.CLEARVIEW_MASK);
             if (!compiledData.isLayerStarted(ClearviewRenderLayer.CLEARVIEW_MASK)) {
                 compiledData.setLayerStarted(ClearviewRenderLayer.CLEARVIEW_MASK);
                 maskBuffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION);
@@ -158,10 +161,7 @@ public class MixinRenderChunk {
 
             if (SquirrelTweaksConfig.clearviewGlass.underwaterVision) {
                 if (ClearviewGlassRenderer.getWorldGlassWaterFaceMask(state, thisChunk.worldView, mutablePos) != 0) {
-                    BufferBuilder waterMaskBuffer = clearviewState.getClearviewBuffer(
-                        generator.getRegionRenderCacheBuilder(),
-                        ClearviewRenderLayer.CLEARVIEW_WATER_MASK
-                    );
+                    BufferBuilder waterMaskBuffer = build.buffer(ClearviewRenderLayer.CLEARVIEW_WATER_MASK);
                     if (!compiledData.isLayerStarted(ClearviewRenderLayer.CLEARVIEW_WATER_MASK)) {
                         compiledData.setLayerStarted(ClearviewRenderLayer.CLEARVIEW_WATER_MASK);
                         waterMaskBuffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION);
@@ -199,22 +199,18 @@ public class MixinRenderChunk {
         float z,
         @NotNull ChunkCompileTaskGenerator generator,
         @NotNull CallbackInfo ci,
-        @Local @NotNull CompiledChunk compiledChunk
+        @Local @NotNull CompiledChunk compiledChunk,
+        @Share("squirrelTweaks$build") @NotNull LocalRef<ClearviewPassState.ChunkBuild> buildRef
     ) {
+        ClearviewPassState.ChunkBuild build = buildRef.get();
+        if (build == null || build.data().startedMask == 0) return;
+        ClearviewPassState.CompiledChunkData compiledData = build.data();
+
+        build.finish(x, y, z);
         RenderChunk thisChunk = (RenderChunk) (Object) this;
         ClearviewPassState clearviewState = ClearviewPassState.get(thisChunk.getWorld());
-        if (clearviewState == null) return;
-        ClearviewPassState.CompiledChunkData compiledData = clearviewState.getCompiledData(compiledChunk);
-        if (compiledData == null || compiledData.startedMask == 0) return;
-
-        for (ClearviewRenderLayer layer : ClearviewRenderLayer.values()) {
-            if (!compiledData.isLayerStarted(layer)) continue;
-            BufferBuilder buffer = clearviewState.getClearviewBuffer(generator.getRegionRenderCacheBuilder(), layer);
-            if (layer == ClearviewRenderLayer.TRANSLUCENT_LIQUID && !compiledData.isLayerEmpty(layer)) {
-                buffer.sortVertexData(x, y, z);
-                compiledData.translucentLiquidState = buffer.getVertexState();
-            }
-            buffer.finishDrawing();
+        if (clearviewState != null) {
+            clearviewState.compiledChunks.put(compiledChunk, compiledData);
         }
     }
 
@@ -264,5 +260,20 @@ public class MixinRenderChunk {
         if (clearviewState != null) {
             clearviewState.deleteChunkBuffers(thisChunk);
         }
+    }
+
+    @Unique
+    @NotNull
+    private static ClearviewPassState.ChunkBuild squirrelTweaks$getBuild(
+        @NotNull LocalRef<ClearviewPassState.ChunkBuild> buildRef,
+        @NotNull ClearviewPassState state,
+        @NotNull ChunkCompileTaskGenerator generator
+    ) {
+        ClearviewPassState.ChunkBuild build = buildRef.get();
+        if (build == null) {
+            build = state.beginChunkBuild(generator.getRegionRenderCacheBuilder());
+            buildRef.set(build);
+        }
+        return build;
     }
 }
