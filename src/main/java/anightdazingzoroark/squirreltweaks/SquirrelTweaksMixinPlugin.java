@@ -62,6 +62,9 @@ public class SquirrelTweaksMixinPlugin implements IMixinConfigPlugin {
             }
             return Loader.isModLoaded("oe") && (!mixinClassName.endsWith(".MixinRealisticBiomeBase") || Loader.isModLoaded("rtg"));
         }
+        if (mixinClassName.startsWith("anightdazingzoroark.squirreltweaks.mixin.biometemperature.")) {
+            return SquirrelTweaksConfig.modules.biomeTemperature;
+        }
         return true;
     }
 

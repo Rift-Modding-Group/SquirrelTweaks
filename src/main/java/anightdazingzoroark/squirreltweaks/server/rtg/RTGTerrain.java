@@ -1,5 +1,6 @@
 package anightdazingzoroark.squirreltweaks.server.rtg;
 
+import anightdazingzoroark.squirreltweaks.SquirrelTweaksConfig;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.util.math.BlockPos;
@@ -90,11 +91,16 @@ public record RTGTerrain(int seaLevel, float depthBaseSize) {
             @NotNull StructureOceanMonumentPieces.MonumentBuilding building,
             @Nullable StructureBoundingBox saved, int seaLevel
     ) {
-        // StartMonument rebuilds its rooms after loading. Keep partially generated structures aligned.
         int bottom = saved == null ? Math.max(1, seaLevel - 24) : saved.minY;
         int shift = bottom - building.getBoundingBox().minY;
         if (shift == 0) return;
         building.offset(0, shift, 0);
         for (StructureOceanMonumentPieces.Piece room : building.childPieces) room.offset(0, shift, 0);
+    }
+
+    @NotNull
+    public static BlockPos temperaturePosition(@NotNull World world, @NotNull BlockPos pos) {
+        if (SquirrelTweaksConfig.modules.biomeTemperature) return pos;
+        return pos.down(world.getSeaLevel() - 63);
     }
 }

@@ -31,7 +31,10 @@ public class SquirrelTweaksConfig {
     public static ClearviewGlass clearviewGlass = new ClearviewGlass();
 
     @Config.Name("Oceanic Expanse Ocean Biomes")
-    public static OceanFishSpawning oceanFishSpawning = new OceanFishSpawning();
+    public static OceanicExpanseOceanBiomes oceanFishSpawning = new OceanicExpanseOceanBiomes();
+
+    @Config.Name("Biome Temperature by Altitude")
+    public static BiomeTemperature biomeTemperature = new BiomeTemperature();
 
     public static class Modules {
         @Config.Name("No Peaceful Mode")
@@ -151,11 +154,19 @@ public class SquirrelTweaksConfig {
         @Config.Name("Oceanic Expanse Ocean Biomes")
         @Config.Comment({
                 "Converts Oceanic Expanse's pseudo ocean biomes into true ocean biomes",
-                "and allows its own fish entities to spawn in them.",
+                "and allows its own fish entities to spawn in them. Works too with RTG.",
                 "Requires Oceanic Expanse."
         })
         @Config.RequiresMcRestart
         public boolean oceanBiomes = false;
+
+        @Config.Name("Biome Temperature by Altitude")
+        @Config.Comment({
+                "Set the altitude above which biome temperature decreases in all worlds.",
+                "Works too with RTG."
+        })
+        @Config.RequiresMcRestart
+        public boolean biomeTemperature = false;
     }
 
     public static class SpartanTwoHandedException {
@@ -311,7 +322,7 @@ public class SquirrelTweaksConfig {
         public boolean underwaterVision = false;
     }
 
-    public static class OceanFishSpawning {
+    public static class OceanicExpanseOceanBiomes {
         @Config.Name("Configure Fish Spawning")
         @Config.Comment({
                 "Apply these settings to vanilla and SquirrelTweaks oceans when the Oceanic Expanse Ocean Biomes module is enabled.",
@@ -390,5 +401,12 @@ public class SquirrelTweaksConfig {
             this.weight = weight;
             this.biomes = biomes;
         }
+    }
+
+    public static class BiomeTemperature {
+        @Config.Name("Temperature Reference Altitude")
+        @Config.Comment("Biomes keep their base temperature through this Y level.")
+        @Config.RequiresMcRestart
+        public int referenceAltitude = 64;
     }
 }

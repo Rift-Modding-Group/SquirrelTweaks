@@ -2,7 +2,7 @@ package anightdazingzoroark.squirreltweaks.server.oceans;
 
 import anightdazingzoroark.squirreltweaks.SquirrelTweaksConfig;
 import anightdazingzoroark.squirreltweaks.SquirrelTweaksConfig.FishSpawn;
-import anightdazingzoroark.squirreltweaks.SquirrelTweaksConfig.OceanFishSpawning;
+import anightdazingzoroark.squirreltweaks.SquirrelTweaksConfig.OceanicExpanseOceanBiomes;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
@@ -37,7 +37,7 @@ public class OceanFishSpawns {
     public static final ResourceLocation TROPICAL_FISH = new ResourceLocation("oe", "tropical_fish");
 
     public static void register() {
-        OceanFishSpawning settings = SquirrelTweaksConfig.oceanFishSpawning;
+        OceanicExpanseOceanBiomes settings = SquirrelTweaksConfig.oceanFishSpawning;
         Class<? extends Entity> cod = EntityList.getClass(new ResourceLocation("oe", "cod"));
         Class<? extends Entity> salmon = EntityList.getClass(new ResourceLocation("oe", "salmon"));
         Class<? extends Entity> pufferfish = EntityList.getClass(new ResourceLocation("oe", "pufferfish"));
@@ -75,7 +75,7 @@ public class OceanFishSpawns {
             @NotNull WorldServer world, @NotNull BlockPos player, @NotNull Predicate<BlockPos> inWarmOcean,
             @NotNull EntityEntry fish, @NotNull Random random
     ) {
-        OceanFishSpawning settings = SquirrelTweaksConfig.oceanFishSpawning;
+        OceanicExpanseOceanBiomes settings = SquirrelTweaksConfig.oceanFishSpawning;
         int seaLevel = world.getSeaLevel();
         for (int attempt = 0; attempt < 8; attempt++) {
             double angle = random.nextDouble() * Math.TAU;

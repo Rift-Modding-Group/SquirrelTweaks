@@ -31,7 +31,8 @@
     "rtg.MixinGeographiCraftSpawn",
     "rtg.MixinDecorationElevation",
     "rtg.MixinVineElevation",
-    "rtg.MixinDecorationSampling"
+    "rtg.MixinDecorationSampling",
+    "biometemperature.MixinBiome"
   ],
   "client": [
     "rtg.MixinGuiCustomizeWorldScreenRTG",

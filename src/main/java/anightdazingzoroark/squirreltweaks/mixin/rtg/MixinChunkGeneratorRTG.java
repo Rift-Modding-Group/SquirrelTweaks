@@ -97,6 +97,6 @@ public class MixinChunkGeneratorRTG {
     )
     @NotNull
     private BlockPos squirrelTweaks$snowTemperature(@NotNull BlockPos pos) {
-        return pos.down(this.world.getSeaLevel() - 63);
+        return RTGTerrain.temperaturePosition(this.world, pos);
     }
 }

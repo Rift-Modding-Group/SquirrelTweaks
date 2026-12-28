@@ -18,6 +18,6 @@ public class MixinWorldSnow {
     private BlockPos squirrelTweaks$weatherTemperature(@NotNull BlockPos pos) {
         World world = (World) (Object) this;
         if (!RTGTerrain.isRTGOverworld(world)) return pos;
-        return pos.down(world.getSeaLevel() - 63);
+        return RTGTerrain.temperaturePosition(world, pos);
     }
 }
