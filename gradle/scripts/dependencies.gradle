@@ -39,4 +39,5 @@ dependencies {
 
     //rtg my beloved
     compileOnly 'curse.maven:realistic-terrain-generation-plus-981628:9354370'
+    testRuntimeOnly 'curse.maven:realistic-terrain-generation-plus-981628:9354370'
 }

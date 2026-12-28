@@ -45,7 +45,10 @@ public class SquirrelTweaksMixinPlugin implements IMixinConfigPlugin {
             return SquirrelTweaksConfig.modules.noPotionEffectParticles;
         }
         if (mixinClassName.startsWith("anightdazingzoroark.squirreltweaks.mixin.rtg.")) {
-            return SquirrelTweaksConfig.modules.rtgTerrain && Loader.isModLoaded("rtg");
+            if (!SquirrelTweaksConfig.modules.rtgTerrain) return false;
+            if (targetClassName.startsWith("net.minecraft.")) return true;
+            return Loader.isModLoaded("rtg")
+                    && (!mixinClassName.endsWith(".MixinGeographiCraftSpawn") || Loader.isModLoaded("geographicraft"));
         }
         if (mixinClassName.startsWith("anightdazingzoroark.squirreltweaks.mixin.oceans.")) {
             if (!SquirrelTweaksConfig.modules.oceanBiomes) return false;

@@ -21,7 +21,17 @@
     "oceans.MixinWorldEntitySpawner",
     "oceans.MixinAbstractFish",
     "oceans.MixinTropicalFish",
-    "rtg.MixinOceanSurface"
+    "rtg.MixinWorldSnow",
+    "rtg.MixinMonumentStart",
+    "rtg.MixinMonumentBuilding",
+    "rtg.MixinTreeElevation",
+    "rtg.MixinVariableTreeHeight",
+    "rtg.MixinTreeRTG",
+    "rtg.MixinCeibaRosea",
+    "rtg.MixinGeographiCraftSpawn",
+    "rtg.MixinDecorationElevation",
+    "rtg.MixinVineElevation",
+    "rtg.MixinDecorationSampling"
   ],
   "client": [
     "rtg.MixinGuiCustomizeWorldScreenRTG",
